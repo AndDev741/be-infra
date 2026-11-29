@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: nginx
-          image: ghcr.io/anddev741/befree-frontend:latest@sha256:b4d9bdd9b69df0461038175537ad2745a3155c56a2591bcec01aff0106357d4c # {"$imagepolicy": "befree:befree-frontend"}
+          image: ghcr.io/anddev741/befree-frontend:latest@sha256:68d92aa92df8006c022a2ef0e32dc2ff58688e029055989268e09ee473490f72 # {"$imagepolicy": "befree:befree-frontend"}
           ports:
             - containerPort: 8080
           resources:
