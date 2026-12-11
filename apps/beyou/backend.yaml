@@ -39,7 +39,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: backend
-          image: ghcr.io/anddev741/beyou-backend:latest@sha256:c4df1d3166577b7d71c24ce3a34bb04b192d421bd8096554f7a02ea31ca2d181 # {"$imagepolicy": "beyou:beyou-backend"}
+          image: ghcr.io/anddev741/beyou-backend:latest@sha256:c006a611aac8177a9ce53780e43830a2e3403bf6e9009b5ccf61b68232b7e81d # {"$imagepolicy": "beyou:beyou-backend"}
           envFrom:
             - secretRef:
                 name: beyou-backend
