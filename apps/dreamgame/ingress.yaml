@@ -1,0 +1,20 @@
+# The game connects to wss://jogo.beyouweb.com. Traefik and the Cloudflare
+# Tunnel both carry WebSockets; the server pings every 25 s, inside the 100 s
+# Cloudflare gives an idle one.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: salas
+  namespace: dreamgame
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: jogo.beyouweb.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: salas
+                port: { number: 80 }

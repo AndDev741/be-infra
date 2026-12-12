@@ -1,0 +1,29 @@
+# What this app may take from the node, so one app can never starve the others.
+# Today: one headless Godot, about 40Mi idle; requests 48Mi, limit 160Mi.
+# Recreate on deploy, so no surge to leave room for.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: dreamgame
+  namespace: dreamgame
+spec:
+  hard:
+    requests.cpu: 250m
+    requests.memory: 192Mi
+    limits.memory: 384Mi
+    pods: "4"
+    persistentvolumeclaims: "0"
+    services.nodeports: "0"
+---
+# Defaults for any container that does not declare its own (the quota above
+# refuses a pod without requests and limits, so these keep one-off pods working).
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: defaults
+  namespace: dreamgame
+spec:
+  limits:
+    - type: Container
+      defaultRequest: { cpu: 20m, memory: 48Mi }
+      default: { memory: 160Mi }

@@ -1,0 +1,26 @@
+# Deny everything, then let Traefik reach the rooms' WebSocket. Egress stays
+# open: the server asks rtc.live.cloudflare.com for TURN credentials.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: dreamgame
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: salas-from-ingress
+  namespace: dreamgame
+spec:
+  podSelector:
+    matchLabels: { app: salas }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: ingress }
+      ports:
+        - port: 9080

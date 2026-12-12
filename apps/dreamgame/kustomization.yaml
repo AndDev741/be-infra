@@ -1,0 +1,14 @@
+# Dream Game's rooms' server (the online play's signalling): one pod, no
+# database, no volume. Its code is github.com/anddev741/dreamgame-salas.
+# secrets/salas-turn.sops.yaml (Cloudflare's TURN key, from
+# scripts/create-dreamgame-turn-secret.sh) joins the list once it exists;
+# without it the rooms hand out STUN only.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - limits.yaml
+  - network-policy.yaml
+  - salas.yaml
+  - ingress.yaml
+  - images.yaml

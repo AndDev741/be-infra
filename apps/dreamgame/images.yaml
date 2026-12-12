@@ -1,0 +1,56 @@
+# Continuous deployment: dreamgame-salas's CI pushes `latest` to GHCR after its
+# smoke test, Flux commits the new digest to salas.yaml (the `$imagepolicy`
+# marker) and the dreamgame Kustomization rolls it out. Same setup as apps/befree.
+#   flux suspend image update dreamgame    # hold deploys back
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: salas
+  namespace: dreamgame
+spec:
+  image: ghcr.io/anddev741/dreamgame-salas
+  interval: 5m
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: salas
+  namespace: dreamgame
+spec:
+  imageRepositoryRef: { name: salas }
+  filterTags: { pattern: '^latest$' }
+  policy:
+    alphabetical: { order: asc }
+  digestReflectionPolicy: Always
+  interval: 5m
+---
+# Writes the policy above into this app's directory only, and pushes to main.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: dreamgame
+  namespace: dreamgame
+spec:
+  interval: 5m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  git:
+    checkout:
+      ref: { branch: main }
+    commit:
+      author:
+        name: fluxcdbot
+        email: fluxcdbot@users.noreply.github.com
+      messageTemplate: |-
+        Deploy new dreamgame image
+
+        {{ range .Changed.Changes -}}
+        - {{ .OldValue }} -> {{ .NewValue }}
+        {{ end -}}
+    push:
+      branch: main
+  update:
+    path: ./apps/dreamgame
+    strategy: Setters

@@ -53,6 +53,7 @@ Private apps skip all of that. An Ingress with `ingressClassName: tailscale` get
 | `omniroute` | OmniRoute + Redis | omniroute.beyouweb.com | Pinned digest, by hand |
 | `immich` | Immich server and machine learning, Valkey, its own Postgres with VectorChord | immich.tail2f18c7.ts.net (tailnet only) | Pinned digest, by hand |
 | `apscrap` | Nightly CronJobs: Imovirtual crawl (04:20) and RE/MAX, KW, ERA, Casa Sapo rentals (00:30); the two-person app; static site to Cloudflare Pages; nightly backup | apscrap.beyouweb.com (Cloudflare Pages, not this node) | Image automation |
+| `dreamgame` | Dream Game's rooms' server (signalling for online play, headless Godot) | jogo.beyouweb.com | Image automation |
 | `data` | Postgres 17, one database and role per app | | CloudNativePG |
 | `monitoring` | Prometheus, Grafana, Loki, Alloy | obs.beyouweb.com | Helm and manifests, pinned versions |
 | `headlamp` | Headlamp with the Flux plugin | headlamp.beyouweb.com | Helm, pinned chart |
@@ -76,6 +77,7 @@ Private apps skip all of that. An Ingress with `ingressClassName: tailscale` get
 | `tailscale` | `platform/tailscale/` | |
 | `immich` | `apps/immich/` | `platform` |
 | `apscrap` | `apps/apscrap/` | `platform`, `data` |
+| `dreamgame` | `apps/dreamgame/` | `platform` |
 
 ### Repository layout
 
@@ -312,6 +314,16 @@ First install:
 Grafana reads Immich's database as `grafana_readonly`, which may only SELECT the library tables. CloudNativePG creates the role from `postgres.yaml`; the grants are SQL in `scripts/grant-immich-grafana-readonly.sh`, to rerun if an Immich upgrade recreates a table.
 
 Machine learning runs one model at a time. Immich would load the face and smart-search models together, about 1.5 GB, and on 2026-10-14 that pushed the node into swap and restarted pods across the cluster. `apps/immich/ml-scheduler.yaml` runs every five minutes, keeps at most one of the two queues unpaused and pauses both while the node has under 500 MB available. Its API key (queue permissions only) comes from `scripts/create-immich-ml-scheduler-secret.sh`. To see what it decided: `kubectl -n immich logs job/<latest immich-ml-scheduler job>`.
+
+### dreamgame
+
+The rooms' server of Dream Game's online play, at wss://jogo.beyouweb.com. A friend types a room's four-letter code and the server passes the WebRTC offers, answers and candidates between them and the host; the game itself then runs player to player and never through here. It is headless Godot running one GDScript file, from github.com/anddev741/dreamgame-salas, whose CI opens a room inside the image before pushing it.
+
+Rooms live in the pod's memory, so it runs one replica with `Recreate`. A deploy closes the open rooms for a moment: the host's game calls again and takes the same code back, and players already linked keep playing.
+
+The players' relay is Cloudflare Realtime TURN. The server asks Cloudflare for short-lived credentials per room with the key in `salas-turn` (`scripts/create-dreamgame-turn-secret.sh`, then list the file in `apps/dreamgame/kustomization.yaml`). Without the Secret the rooms hand out STUN only, and the few players behind strict NATs can't link. Cloudflare charges $0.05/GB of relayed traffic past the first 1,000 GB a month.
+
+To check it from anywhere with Godot: `godot --headless --path <dreamgame-salas> -s res://smoke.gd -- wss://jogo.beyouweb.com`.
 
 ## Bootstrapping a new cluster
 

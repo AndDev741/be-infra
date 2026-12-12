@@ -1,0 +1,77 @@
+# The rooms live in this pod's memory: one replica, and Recreate, so a host and
+# its friends never land on two different pods. A deploy closes the open rooms;
+# the game calls again and takes its code back, and the WebRTC links already
+# made between the players don't go through here.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: salas
+  namespace: dreamgame
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels:
+      app: salas
+  template:
+    metadata:
+      labels:
+        app: salas
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: salas
+          image: ghcr.io/anddev741/dreamgame-salas:latest@sha256:bd28d78cf3f055c0772a65186a589b7c491a263357056569632edbaa7bde805c # {"$imagepolicy": "dreamgame:salas"}
+          ports:
+            - name: ws
+              containerPort: 9080
+          env:
+            - name: PORT
+              value: "9080"
+            # Cloudflare Realtime TURN (dashboard > Realtime > TURN Server):
+            # scripts/create-dreamgame-turn-secret.sh. Without it, STUN only.
+            - name: TURN_KEY_ID
+              valueFrom:
+                secretKeyRef: { name: salas-turn, key: key-id, optional: true }
+            - name: TURN_KEY_API_TOKEN
+              valueFrom:
+                secretKeyRef: { name: salas-turn, key: api-token, optional: true }
+          resources:
+            requests: { cpu: 20m, memory: 48Mi }
+            limits: { memory: 160Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          # Godot crashes at start without somewhere to write its user data.
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            tcpSocket: { port: ws }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: ws }
+            periodSeconds: 30
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 16Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: salas
+  namespace: dreamgame
+spec:
+  type: ClusterIP
+  selector:
+    app: salas
+  ports:
+    - name: ws
+      port: 80
+      targetPort: ws
