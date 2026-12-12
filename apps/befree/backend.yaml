@@ -71,6 +71,12 @@ spec:
             - name: BEFREE_SESSION_KEY
               valueFrom:
                 secretKeyRef: {name: befree-auth, key: session-key, optional: true}
+            # Where a sign-in may send its code, besides a program on the owner's own
+            # machine: Claude's hosted apps (the default list) and Beyou's web app,
+            # whose assistant connects from an administrator's account. Both spellings
+            # of the Beyou address, since the match is exact.
+            - name: BEFREE_OAUTH_ALLOWED_REDIRECT_URIS
+              value: "https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback,https://app.beyouweb.com/,https://app.beyouweb.com"
           resources:
             requests: {memory: 64Mi, cpu: 100m}
             limits: {memory: 160Mi}

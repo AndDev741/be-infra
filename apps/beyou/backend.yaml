@@ -51,6 +51,10 @@ spec:
             - {name: UPLOAD_DIR, value: /data/uploads}
             - {name: MANAGEMENT_PORT, value: "9091"}
             - {name: MANAGEMENT_ADDRESS, value: 0.0.0.0}
+            # beFree, the finance ledger, as a connected app for the assistant. Only
+            # an account with the ADMIN role is shown it. beFree lists this app's web
+            # address in BEFREE_OAUTH_ALLOWED_REDIRECT_URIS (apps/befree/backend.yaml).
+            - {name: BEFREE_URL, value: "https://befree.beyouweb.com"}
             # Memory budget, measured 2026-10-14 at ~980Mi RSS: heap ~320Mi in
             # use for a live set of 80-120Mi, metaspace ~200Mi (33k classes),
             # code cache ~45Mi, and ~420Mi of native memory the JVM does not
