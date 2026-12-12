@@ -1,0 +1,14 @@
+# Test Game's rooms' server (the online play's signalling): one pod, no
+# database, no volume. Its code is github.com/anddev741/testgame-rooms.
+# secrets/rooms-turn.sops.yaml holds Cloudflare's TURN key (made by
+# scripts/create-testgame-turn-secret.sh); Flux decrypts it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - limits.yaml
+  - network-policy.yaml
+  - rooms.yaml
+  - ingress.yaml
+  - images.yaml
+  - secrets/rooms-turn.sops.yaml

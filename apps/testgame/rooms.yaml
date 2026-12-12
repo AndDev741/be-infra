@@ -5,18 +5,18 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: salas
-  namespace: dreamgame
+  name: rooms
+  namespace: testgame
 spec:
   replicas: 1
   strategy: { type: Recreate }
   selector:
     matchLabels:
-      app: salas
+      app: rooms
   template:
     metadata:
       labels:
-        app: salas
+        app: rooms
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -25,8 +25,8 @@ spec:
         runAsGroup: 10001
         seccompProfile: { type: RuntimeDefault }
       containers:
-        - name: salas
-          image: ghcr.io/anddev741/dreamgame-salas:latest@sha256:bd28d78cf3f055c0772a65186a589b7c491a263357056569632edbaa7bde805c # {"$imagepolicy": "dreamgame:salas"}
+        - name: rooms
+          image: ghcr.io/anddev741/testgame-rooms:latest@sha256:60f12fe4747d74961f8ebf76bd3f905050775050366b5f1041d1b1b6623e4e30 # {"$imagepolicy": "testgame:rooms"}
           ports:
             - name: ws
               containerPort: 9080
@@ -34,13 +34,13 @@ spec:
             - name: PORT
               value: "9080"
             # Cloudflare Realtime TURN (dashboard > Realtime > TURN Server), in
-            # secrets/salas-turn.sops.yaml from scripts/create-dreamgame-turn-secret.sh.
+            # secrets/rooms-turn.sops.yaml from scripts/create-testgame-turn-secret.sh.
             - name: TURN_KEY_ID
               valueFrom:
-                secretKeyRef: { name: salas-turn, key: key-id }
+                secretKeyRef: { name: rooms-turn, key: key-id }
             - name: TURN_KEY_API_TOKEN
               valueFrom:
-                secretKeyRef: { name: salas-turn, key: api-token }
+                secretKeyRef: { name: rooms-turn, key: api-token }
           resources:
             requests: { cpu: 20m, memory: 48Mi }
             limits: { memory: 160Mi }
@@ -65,12 +65,12 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: salas
-  namespace: dreamgame
+  name: rooms
+  namespace: testgame
 spec:
   type: ClusterIP
   selector:
-    app: salas
+    app: rooms
   ports:
     - name: ws
       port: 80

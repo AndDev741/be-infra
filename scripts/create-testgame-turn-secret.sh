@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# One-off: builds apps/dreamgame/secrets/salas-turn.sops.yaml from a Cloudflare
+# One-off: builds apps/testgame/secrets/rooms-turn.sops.yaml from a Cloudflare
 # Realtime TURN key (dashboard > Realtime > TURN Server > Create: its Turn Token
 # ID and API Token). Asks for both values without echoing them, and nothing is
-# printed. Then add secrets/salas-turn.sops.yaml to apps/dreamgame/kustomization.yaml.
+# printed. Then add secrets/rooms-turn.sops.yaml to apps/testgame/kustomization.yaml.
 set -euo pipefail
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-out=apps/dreamgame/secrets/salas-turn.sops.yaml
+out=apps/testgame/secrets/rooms-turn.sops.yaml
 mkdir -p "$(dirname "$out")"
 read -rp "TURN key ID: " key_id
 read -rsp "TURN key API token: " api_token
@@ -14,7 +14,7 @@ echo
 KEY_ID="$key_id" API_TOKEN="$api_token" python3 -I -c '
 import json, os
 print(json.dumps({"apiVersion": "v1", "kind": "Secret", "type": "Opaque",
-                  "metadata": {"name": "salas-turn", "namespace": "dreamgame"},
+                  "metadata": {"name": "rooms-turn", "namespace": "testgame"},
                   "stringData": {"key-id": os.environ["KEY_ID"],
                                  "api-token": os.environ["API_TOKEN"]}}))
 ' | sops --encrypt --input-type json --output-type yaml --filename-override "$out" /dev/stdin > "$out.new"

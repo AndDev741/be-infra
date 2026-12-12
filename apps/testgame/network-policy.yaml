@@ -4,7 +4,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-ingress
-  namespace: dreamgame
+  namespace: testgame
 spec:
   podSelector: {}
   policyTypes: [Ingress]
@@ -12,11 +12,11 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: salas-from-ingress
-  namespace: dreamgame
+  name: rooms-from-ingress
+  namespace: testgame
 spec:
   podSelector:
-    matchLabels: { app: salas }
+    matchLabels: { app: rooms }
   policyTypes: [Ingress]
   ingress:
     - from:

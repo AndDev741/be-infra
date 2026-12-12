@@ -1,23 +1,23 @@
-# Continuous deployment: dreamgame-salas's CI pushes `latest` to GHCR after its
-# smoke test, Flux commits the new digest to salas.yaml (the `$imagepolicy`
-# marker) and the dreamgame Kustomization rolls it out. Same setup as apps/befree.
-#   flux suspend image update dreamgame    # hold deploys back
+# Continuous deployment: the testgame-rooms CI pushes `latest` to GHCR after its
+# smoke test, Flux commits the new digest to rooms.yaml (the `$imagepolicy`
+# marker) and the testgame Kustomization rolls it out. Same setup as apps/befree.
+#   flux suspend image update testgame    # hold deploys back
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
-  name: salas
-  namespace: dreamgame
+  name: rooms
+  namespace: testgame
 spec:
-  image: ghcr.io/anddev741/dreamgame-salas
+  image: ghcr.io/anddev741/testgame-rooms
   interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
 metadata:
-  name: salas
-  namespace: dreamgame
+  name: rooms
+  namespace: testgame
 spec:
-  imageRepositoryRef: { name: salas }
+  imageRepositoryRef: { name: rooms }
   filterTags: { pattern: '^latest$' }
   policy:
     alphabetical: { order: asc }
@@ -28,8 +28,8 @@ spec:
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageUpdateAutomation
 metadata:
-  name: dreamgame
-  namespace: dreamgame
+  name: testgame
+  namespace: testgame
 spec:
   interval: 5m
   sourceRef:
@@ -44,7 +44,7 @@ spec:
         name: fluxcdbot
         email: fluxcdbot@users.noreply.github.com
       messageTemplate: |-
-        Deploy new dreamgame image
+        Deploy new testgame image
 
         {{ range .Changed.Changes -}}
         - {{ .OldValue }} -> {{ .NewValue }}
@@ -52,5 +52,5 @@ spec:
     push:
       branch: main
   update:
-    path: ./apps/dreamgame
+    path: ./apps/testgame
     strategy: Setters
