@@ -33,14 +33,14 @@ spec:
           env:
             - name: PORT
               value: "9080"
-            # Cloudflare Realtime TURN (dashboard > Realtime > TURN Server):
-            # scripts/create-dreamgame-turn-secret.sh. Without it, STUN only.
+            # Cloudflare Realtime TURN (dashboard > Realtime > TURN Server), in
+            # secrets/salas-turn.sops.yaml from scripts/create-dreamgame-turn-secret.sh.
             - name: TURN_KEY_ID
               valueFrom:
-                secretKeyRef: { name: salas-turn, key: key-id, optional: true }
+                secretKeyRef: { name: salas-turn, key: key-id }
             - name: TURN_KEY_API_TOKEN
               valueFrom:
-                secretKeyRef: { name: salas-turn, key: api-token, optional: true }
+                secretKeyRef: { name: salas-turn, key: api-token }
           resources:
             requests: { cpu: 20m, memory: 48Mi }
             limits: { memory: 160Mi }

@@ -321,7 +321,7 @@ The rooms' server of Dream Game's online play, at wss://jogo.beyouweb.com. A fri
 
 Rooms live in the pod's memory, so it runs one replica with `Recreate`. A deploy closes the open rooms for a moment: the host's game calls again and takes the same code back, and players already linked keep playing.
 
-The players' relay is Cloudflare Realtime TURN. The server asks Cloudflare for short-lived credentials per room with the key in `salas-turn` (`scripts/create-dreamgame-turn-secret.sh`, then list the file in `apps/dreamgame/kustomization.yaml`). Without the Secret the rooms hand out STUN only, and the few players behind strict NATs can't link. Cloudflare charges $0.05/GB of relayed traffic past the first 1,000 GB a month.
+The players' relay is Cloudflare Realtime TURN. The server asks Cloudflare for short-lived credentials per room with the key in `salas-turn` (`apps/dreamgame/secrets/salas-turn.sops.yaml`). To change the key, run `scripts/create-dreamgame-turn-secret.sh` again; the pod reads it at start, so restart the Deployment after Flux applies it. If Cloudflare doesn't answer, the rooms hand out STUN only, and the few players behind strict NATs can't link. Cloudflare charges $0.05/GB of relayed traffic past the first 1,000 GB a month.
 
 To check it from anywhere with Godot: `godot --headless --path <dreamgame-salas> -s res://smoke.gd -- wss://jogo.beyouweb.com`.
 
