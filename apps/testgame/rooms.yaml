@@ -9,7 +9,7 @@ metadata:
   namespace: testgame
 spec:
   replicas: 1
-  strategy: { type: Recreate }
+  strategy: {type: Recreate}
   selector:
     matchLabels:
       app: rooms
@@ -23,10 +23,10 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
-        seccompProfile: { type: RuntimeDefault }
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: rooms
-          image: ghcr.io/anddev741/testgame-rooms:latest@sha256:60f12fe4747d74961f8ebf76bd3f905050775050366b5f1041d1b1b6623e4e30 # {"$imagepolicy": "testgame:rooms"}
+          image: ghcr.io/anddev741/testgame-rooms:latest@sha256:4c069286a5f26aa5f3ce244bd87d36db4c7f43a78c12aa8c554c20df3b01abb5 # {"$imagepolicy": "testgame:rooms"}
           ports:
             - name: ws
               containerPort: 9080
@@ -37,30 +37,30 @@ spec:
             # secrets/rooms-turn.sops.yaml from scripts/create-testgame-turn-secret.sh.
             - name: TURN_KEY_ID
               valueFrom:
-                secretKeyRef: { name: rooms-turn, key: key-id }
+                secretKeyRef: {name: rooms-turn, key: key-id}
             - name: TURN_KEY_API_TOKEN
               valueFrom:
-                secretKeyRef: { name: rooms-turn, key: api-token }
+                secretKeyRef: {name: rooms-turn, key: api-token}
           resources:
-            requests: { cpu: 20m, memory: 48Mi }
-            limits: { memory: 160Mi }
+            requests: {cpu: 20m, memory: 48Mi}
+            limits: {memory: 160Mi}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
-            capabilities: { drop: [ALL] }
+            capabilities: {drop: [ALL]}
           # Godot crashes at start without somewhere to write its user data.
           volumeMounts:
             - name: tmp
               mountPath: /tmp
           readinessProbe:
-            tcpSocket: { port: ws }
+            tcpSocket: {port: ws}
             periodSeconds: 10
           livenessProbe:
-            tcpSocket: { port: ws }
+            tcpSocket: {port: ws}
             periodSeconds: 30
       volumes:
         - name: tmp
-          emptyDir: { sizeLimit: 16Mi }
+          emptyDir: {sizeLimit: 16Mi}
 ---
 apiVersion: v1
 kind: Service
