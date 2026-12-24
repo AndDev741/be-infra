@@ -43,7 +43,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: bebots
-          image: ghcr.io/anddev741/bebots:latest # {"$imagepolicy": "bebots:bebots"}
+          image: ghcr.io/anddev741/bebots:latest@sha256:da5802514c3592e4781f9f9d46029d7906f7c4c5f28302c907447b114c7ca38f # {"$imagepolicy": "bebots:bebots"}
           envFrom:
             - secretRef: {name: bebots}
           env:
@@ -56,7 +56,7 @@ spec:
             - name: BEBOTS_SANDBOX_IMAGE
               value: ghcr.io/anddev741/bebots-sandbox:latest@sha256:f1b0f99d655fcbd67acd95be59b93dc7e6856ee5b55a9c74384a08e1cf5660bc # {"$imagepolicy": "bebots:bebots-sandbox"}
             - name: BEBOTS_BROWSER_IMAGE
-              value: ghcr.io/anddev741/bebots-browser:latest # {"$imagepolicy": "bebots:bebots-browser"}
+              value: ghcr.io/anddev741/bebots-browser:latest@sha256:464bb885c9affed059154ceabbc792363346efb4dd6108832ec92f00c4d15e3f # {"$imagepolicy": "bebots:bebots-browser"}
           ports:
             - name: http
               containerPort: 4600
