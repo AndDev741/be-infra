@@ -1,0 +1,103 @@
+# Continuous deployment: beBots' CI pushes `latest` to GHCR once its tests pass,
+# Flux commits the new digests to the `$imagepolicy` markers and the bebots
+# Kustomization rolls them out.
+#   flux suspend image update bebots    # hold deploys back
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: bebots
+  namespace: bebots
+spec:
+  image: ghcr.io/anddev741/bebots
+  interval: 5m
+  secretRef: { name: ghcr }
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: bebots
+  namespace: bebots
+spec:
+  imageRepositoryRef: { name: bebots }
+  filterTags: { pattern: '^latest$' }
+  policy:
+    alphabetical: { order: asc }
+  digestReflectionPolicy: Always
+  interval: 5m
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: bebots-sandbox
+  namespace: bebots
+spec:
+  image: ghcr.io/anddev741/bebots-sandbox
+  interval: 5m
+  secretRef: { name: ghcr }
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: bebots-sandbox
+  namespace: bebots
+spec:
+  imageRepositoryRef: { name: bebots-sandbox }
+  filterTags: { pattern: '^latest$' }
+  policy:
+    alphabetical: { order: asc }
+  digestReflectionPolicy: Always
+  interval: 5m
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: bebots-browser
+  namespace: bebots
+spec:
+  image: ghcr.io/anddev741/bebots-browser
+  interval: 5m
+  secretRef: { name: ghcr }
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: bebots-browser
+  namespace: bebots
+spec:
+  imageRepositoryRef: { name: bebots-browser }
+  filterTags: { pattern: '^latest$' }
+  policy:
+    alphabetical: { order: asc }
+  digestReflectionPolicy: Always
+  interval: 5m
+---
+# Writes the policy above into this app's directory only, and pushes to main.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: bebots
+  namespace: bebots
+spec:
+  interval: 5m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  git:
+    checkout:
+      ref: { branch: main }
+    commit:
+      author:
+        name: fluxcdbot
+        email: fluxcdbot@users.noreply.github.com
+      messageTemplate: |-
+        Deploy new beBots images
+
+        {{ range .Changed.Changes -}}
+        - {{ .OldValue }} -> {{ .NewValue }}
+        {{ end -}}
+    push:
+      branch: main
+  update:
+    path: ./apps/bebots
+    strategy: Setters

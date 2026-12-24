@@ -1,0 +1,98 @@
+# beBots: personal AI bots at bots.beyouweb.com, behind Cloudflare Access. One
+# binary with the web app, the API and the scheduler. Each bot works in a pod of
+# its own (label bebots=1) that beBots starts when needed and removes after 15
+# idle minutes; Flux does not know those pods.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bebots-data
+  namespace: bebots
+  annotations:
+    # Chats, files and mail settings live here only. Removing the app keeps them.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bebots
+  namespace: bebots
+spec:
+  replicas: 0
+  # One SQLite file and one scheduler.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: bebots }
+  template:
+    metadata:
+      labels: { app: bebots }
+    spec:
+      serviceAccountName: bebots
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 14600
+        runAsGroup: 14600
+        fsGroup: 14600
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: bebots
+          image: ghcr.io/anddev741/bebots:latest # {"$imagepolicy": "bebots:bebots"}
+          envFrom:
+            - secretRef: { name: bebots }
+          env:
+            - { name: BEBOTS_ORIGINS, value: "https://bots.beyouweb.com" }
+            - { name: BEBOTS_SANDBOX, value: kubernetes }
+            - { name: BEBOTS_SANDBOX_CLAIM, value: bebots-data }
+            - { name: BEBOTS_SANDBOX_ACCOUNT, value: bebots-sandbox }
+            # For all computers together. Nothing else on the node may run as user 14600.
+            - { name: BEBOTS_SANDBOX_PROCESSES, value: "1024" }
+            - name: BEBOTS_SANDBOX_IMAGE
+              value: ghcr.io/anddev741/bebots-sandbox:latest # {"$imagepolicy": "bebots:bebots-sandbox"}
+            - name: BEBOTS_BROWSER_IMAGE
+              value: ghcr.io/anddev741/bebots-browser:latest # {"$imagepolicy": "bebots:bebots-browser"}
+          ports:
+            - name: http
+              containerPort: 4600
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            # About 60Mi, plus 50Mi for each command that runs at that moment.
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 512Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: bebots-data }
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bebots
+  namespace: bebots
+spec:
+  selector: { app: bebots }
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

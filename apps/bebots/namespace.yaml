@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bebots
+  labels:
+    be-infra/app: bebots
+    # The bots run commands of their own making, so the strictest profile holds here.
+    pod-security.kubernetes.io/enforce: restricted

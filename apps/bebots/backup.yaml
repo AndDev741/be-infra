@@ -1,0 +1,84 @@
+# Nightly encrypted copy of the database and the bots' files, into the same
+# restic repository as apps/beconscient (separate --host). The key that opens
+# saved passwords is not in it: that is BEBOTS_KEY in secrets/bebots.sops.yaml.
+#
+# Secret bebots-backup: RESTIC_REPOSITORY, RESTIC_PASSWORD, AWS_ACCESS_KEY_ID and
+# AWS_SECRET_ACCESS_KEY, copied from beconscient-backup.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  namespace: bebots
+spec:
+  # Away from the other backups, which hold the restic lock at 03:20, 03:40 and 06:10.
+  schedule: "50 4 * * *"
+  timeZone: Europe/Lisbon
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels: { app: bebots-backup }
+        spec:
+          serviceAccountName: bebots-sandbox
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 14600
+            runAsGroup: 14600
+            fsGroup: 14600
+            seccompProfile: { type: RuntimeDefault }
+          volumes:
+            - name: data
+              persistentVolumeClaim: { claimName: bebots-data }
+            - name: dumps
+              emptyDir: {}
+            - name: cache
+              emptyDir: {}
+          initContainers:
+            - name: dump
+              image: ghcr.io/anddev741/bebots-sandbox:latest # {"$imagepolicy": "bebots:bebots-sandbox"}
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  sqlite3 /data/bebots.db ".timeout 20000" ".backup /dumps/bebots.db"
+                  test "$(sqlite3 /dumps/bebots.db 'PRAGMA integrity_check')" = ok
+                  echo "copied bebots.db: $(wc -c < /dumps/bebots.db) bytes"
+              volumeMounts:
+                - { name: data, mountPath: /data }
+                - { name: dumps, mountPath: /dumps }
+              securityContext: &closed
+                allowPrivilegeEscalation: false
+                capabilities: { drop: [ALL] }
+              resources:
+                requests: { cpu: 50m, memory: 32Mi }
+                limits: { memory: 128Mi }
+          containers:
+            - name: restic
+              image: restic/restic:0.18.1
+              envFrom:
+                - secretRef: { name: bebots-backup }
+              env:
+                - { name: RESTIC_CACHE_DIR, value: /cache }
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  # What programs can fetch again stays out.
+                  restic backup /dumps /data/homes --host bebots-backup --tag bebots \
+                    --exclude .cache --exclude node_modules --exclude .venv --exclude .local/lib
+                  restic forget --host bebots-backup --tag bebots \
+                    --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+                  restic snapshots --host bebots-backup --latest 1
+              volumeMounts:
+                - { name: data, mountPath: /data, readOnly: true }
+                - { name: dumps, mountPath: /dumps, readOnly: true }
+                - { name: cache, mountPath: /cache }
+              securityContext: *closed
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 256Mi }

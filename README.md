@@ -13,7 +13,7 @@ GitOps for `beyou-server`, a single-node k3s cluster where each app runs fenced 
 
 </div>
 
-Every workload on the node is described here. That covers the beyou, befree and beconscient apps, GlitchTip, OmniRoute, Immich, the shared Postgres, the ingress and the monitoring stack. Flux watches `main` and applies it, so git always shows what is running. Nothing runs in Docker on the node any more.
+Every workload on the node is described here. That covers the beyou, befree and beconscient apps, GlitchTip, OmniRoute, Immich, beBots, the shared Postgres, the ingress and the monitoring stack. Flux watches `main` and applies it, so git always shows what is running. Nothing runs in Docker on the node any more.
 
 > [!NOTE]
 > This repository is public. Every Secret in it is encrypted with SOPS; read [Secrets](#secrets) before adding one.
@@ -29,6 +29,7 @@ flowchart LR
     traefik --> beconscient[beconscient]
     traefik --> glitchtip[GlitchTip]
     traefik --> omniroute[OmniRoute]
+    traefik --> bebots[beBots]
     traefik --> grafana["Grafana<br/>ns: monitoring"]
     traefik --> headlamp[Headlamp]
     beyou --> pg[("Postgres<br/>ns: data")]
@@ -54,6 +55,7 @@ Private apps skip all of that. An Ingress with `ingressClassName: tailscale` get
 | `immich` | Immich server and machine learning, Valkey, its own Postgres with VectorChord | immich.tail2f18c7.ts.net (tailnet only) | Pinned digest, by hand |
 | `apscrap` | Nightly CronJobs: Imovirtual crawl (04:20) and RE/MAX, KW, ERA, Casa Sapo rentals (00:30); the two-person app; static site to Cloudflare Pages; nightly backup | apscrap.beyouweb.com (Cloudflare Pages, not this node) | Image automation |
 | `testgame` | Test Game's rooms' server (signalling for online play, headless Godot) | jogo.beyouweb.com | Image automation |
+| `bebots` | beBots, a pod per bot while it works, nightly backup | bots.beyouweb.com | Image automation |
 | `data` | Postgres 17, one database and role per app | | CloudNativePG |
 | `monitoring` | Prometheus, Grafana, Loki, Alloy | obs.beyouweb.com | Helm and manifests, pinned versions |
 | `headlamp` | Headlamp with the Flux plugin | headlamp.beyouweb.com | Helm, pinned chart |
@@ -78,6 +80,7 @@ Private apps skip all of that. An Ingress with `ingressClassName: tailscale` get
 | `immich` | `apps/immich/` | `platform` |
 | `apscrap` | `apps/apscrap/` | `platform`, `data` |
 | `testgame` | `apps/testgame/` | `platform` |
+| `bebots` | `apps/bebots/` | `platform` |
 
 ### Repository layout
 
@@ -229,6 +232,7 @@ Backups are logical and per app. restic encrypts them in the pod before they lea
 |---|---|---|
 | `beyou/backup` (03:20) | `beyou` database and uploads | restic on Cloudflare R2, heartbeat to GlitchTip |
 | `beconscient/backup` (03:40) | `beconscient` and `befree` databases | restic on Cloudflare R2 |
+| `bebots/backup` (04:50) | beBots' database and the bots' files, no restore drill | restic on Cloudflare R2 |
 
 ```sh
 kubectl -n <ns> create job --from=cronjob/backup backup-manual
@@ -324,6 +328,17 @@ Rooms live in the pod's memory, so it runs one replica with `Recreate`. A deploy
 The players' relay is Cloudflare Realtime TURN. The server asks Cloudflare for short-lived credentials per room with the key in `rooms-turn` (`apps/testgame/secrets/rooms-turn.sops.yaml`). To change the key, run `scripts/create-testgame-turn-secret.sh` again; the pod reads it at start, so restart the Deployment after Flux applies it. If Cloudflare doesn't answer, the rooms hand out STUN only, and the few players behind strict NATs can't link. Cloudflare charges $0.05/GB of relayed traffic past the first 1,000 GB a month.
 
 To check it from anywhere with Godot: `godot --headless --path <testgame-rooms> -s res://smoke.gd -- wss://jogo.beyouweb.com`.
+
+### bebots
+
+[beBots](https://github.com/AndDev741/be-bots) at bots.beyouweb.com: personal AI bots, one binary with SQLite on the `bebots-data` volume. It sits behind Cloudflare Access, except `/api/v1`, `/api/mcp`, `/hook` and `/p`, which have keys or secret links of their own.
+
+Each bot works in a pod that beBots starts in the same namespace (label `bebots=1`) and removes after 15 idle minutes. Those pods run commands the bots write, so they have no token and no rights, and `sandbox-internet-only` keeps them off the LAN, the node and every other app. beBots refuses to use a pod while that rule does not hold.
+
+The repository and its images are private. `scripts/create-bebots-secrets.sh ghcr` stores the token the server downloads them with.
+
+> [!CAUTION]
+> `BEBOTS_KEY` in `apps/bebots/secrets/bebots.sops.yaml` opens the passwords and keys saved in beBots. The nightly backup does not contain it.
 
 ## Bootstrapping a new cluster
 

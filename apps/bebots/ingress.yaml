@@ -1,0 +1,20 @@
+# The tunnel sends bots.beyouweb.com to Traefik. Cloudflare Access asks for a
+# sign-in first, except on the paths other programs use, which have keys or
+# secret links of their own: /api/v1, /api/mcp, /hook and /p.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bebots
+  namespace: bebots
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: bots.beyouweb.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: bebots
+                port: { name: http }
