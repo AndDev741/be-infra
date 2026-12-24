@@ -56,7 +56,7 @@ spec:
             - name: BEBOTS_SANDBOX_IMAGE
               value: ghcr.io/anddev741/bebots-sandbox:latest@sha256:a6cb3d582ad7f72b2a62eeec38c3e18d3a87ffe47d163799cc1cc481cbf21bd7 # {"$imagepolicy": "bebots:bebots-sandbox"}
             - name: BEBOTS_BROWSER_IMAGE
-              value: ghcr.io/anddev741/bebots-browser:latest@sha256:464bb885c9affed059154ceabbc792363346efb4dd6108832ec92f00c4d15e3f # {"$imagepolicy": "bebots:bebots-browser"}
+              value: ghcr.io/anddev741/bebots-browser:latest@sha256:8b1a42ad7e92e80abcb80ab04f0262f47672fbc5c5b367aa3956fa9d7f2889bf # {"$imagepolicy": "bebots:bebots-browser"}
           ports:
             - name: http
               containerPort: 4600
