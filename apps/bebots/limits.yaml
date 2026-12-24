@@ -1,4 +1,4 @@
-# beBots (512Mi), the backup (256Mi) and the bots' computers: 512Mi each, or 1Gi
+# beBots (512Mi), its search (384Mi), the backup (256Mi) and the bots' computers: 512Mi each, or 1Gi
 # while the browser is on. So four computers fit, or two with a browser. The
 # next one is refused until one of them has been idle for 15 minutes.
 apiVersion: v1
@@ -9,8 +9,8 @@ metadata:
 spec:
   hard:
     requests.cpu: "1"
-    requests.memory: 768Mi
-    limits.memory: 2816Mi
+    requests.memory: 896Mi
+    limits.memory: 3200Mi
     pods: "10"
     persistentvolumeclaims: "1"
     services.nodeports: "0"

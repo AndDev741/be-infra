@@ -23,7 +23,23 @@ spec:
       ports:
         - port: 4600
 ---
-# The bots' computers reach the internet and nothing at home: not the LAN, the
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: searxng-from-bebots
+  namespace: bebots
+spec:
+  podSelector:
+    matchLabels: { app: searxng }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: bebots }
+      ports:
+        - port: 8080
+---
+# The bots' computers, and the search, reach the internet and nothing at home: not the LAN, the
 # node, Tailscale or any other app. beBots checks that this holds before it uses
 # a new computer, so without this policy no command runs.
 apiVersion: networking.k8s.io/v1
@@ -33,7 +49,8 @@ metadata:
   namespace: bebots
 spec:
   podSelector:
-    matchLabels: { app: bebots-sandbox }
+    matchExpressions:
+      - { key: app, operator: In, values: [bebots-sandbox, searxng] }
   policyTypes: [Egress]
   egress:
     - to:

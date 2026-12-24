@@ -8,7 +8,9 @@ resources:
   - secrets/bebots.sops.yaml
   - secrets/bebots-backup.sops.yaml
   - secrets/ghcr.sops.yaml
+  - secrets/searxng.sops.yaml
   - bebots.yaml
+  - searxng.yaml
   - backup.yaml
   - ingress.yaml
   - images.yaml
