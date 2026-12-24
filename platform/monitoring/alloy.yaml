@@ -1,5 +1,5 @@
 # One collector on the node for the logs of every pod (files under
-# /var/log/pods), shipped to Loki. Metrics are scraped by Prometheus directly.
+# /var/log/pods) and of the node's own system, shipped to Loki. Metrics are scraped by Prometheus directly.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
@@ -95,6 +95,30 @@ spec:
           loki.process "pod_logs" {
             stage.cri {}
             forward_to = [loki.write.local.receiver]
+          }
+
+          // ---------- The node itself: sign-ins, sudo, users, kernel ----------
+          // k3s stays out: it writes the most and its problems show elsewhere.
+          loki.relabel "journal" {
+            forward_to = []
+            rule {
+              source_labels = ["__journal_syslog_identifier"]
+              regex         = "sshd|sshd-session|sudo|su|useradd|usermod|userdel|groupadd|passwd|fail2ban.*|kernel|systemd|unattended-upgrade.*|tailscaled|cloudflared"
+              action        = "keep"
+            }
+            rule {
+              source_labels = ["__journal_syslog_identifier"]
+              target_label  = "unit"
+            }
+          }
+
+          loki.source.journal "node" {
+            path          = "/var/log/journal"
+            // Loki refuses what is older than a week.
+            max_age       = "160h"
+            labels        = { job = "journal" }
+            relabel_rules = loki.relabel.journal.rules
+            forward_to    = [loki.write.local.receiver]
           }
 
           // ---------- Outputs ----------

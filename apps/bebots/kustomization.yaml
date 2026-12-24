@@ -6,11 +6,13 @@ resources:
   - network-policy.yaml
   - access.yaml
   - secrets/bebots.sops.yaml
+  - secrets/bebots-beat.sops.yaml
   - secrets/bebots-backup.sops.yaml
   - secrets/ghcr.sops.yaml
   - secrets/searxng.sops.yaml
   - bebots.yaml
   - searxng.yaml
   - backup.yaml
+  - scan.yaml
   - ingress.yaml
   - images.yaml

@@ -38,6 +38,27 @@ spec:
       ports:
         - port: 3000
 ---
+# beBots' Vigia reads measurements and logs. Only beBots itself, never the bots' computers.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: read-from-bebots
+  namespace: monitoring
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app.kubernetes.io/name, operator: In, values: [prometheus, loki] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: bebots }
+          podSelector:
+            matchLabels: { app: bebots }
+      ports:
+        - port: 9090
+        - port: 3100
+---
 # GlitchTip's uptime monitors check each component's health endpoint.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

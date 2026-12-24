@@ -335,6 +335,8 @@ To check it from anywhere with Godot: `godot --headless --path <testgame-rooms> 
 
 Each bot works in a pod that beBots starts in the same namespace (label `bebots=1`) and removes after 15 idle minutes. Those pods run commands the bots write, so they have no token and no rights, and `sandbox-internet-only` keeps them off the LAN, the node and every other app. beBots refuses to use a pod while that rule does not hold.
 
+One of the bots, Vigia, watches this server. beBots reads Prometheus, Loki and the cluster (`bebots-watch` in `access.yaml`: read only, without Secrets or ConfigMaps) every five minutes, and the bot looks into what is new. It adds to Grafana's email alerts and repeats some of them. Two jobs write what it cannot see otherwise into the logs: `monitoring/host-report` every hour (open ports, users, SSH keys, services, updates) and `bebots/scan` at 01:30 (known flaws in the running images, with Trivy). When beBots goes silent for 16 minutes, the Worker `bebots-outside` on Cloudflare writes to the owner on Telegram.
+
 Web search goes through SearXNG in the same namespace (`searxng.yaml`, pinned by hand), set in beBots under Settings, Web and notices as `http://searxng:8080`. It reads the pages of ordinary search engines, and those block such readers from time to time. When searches come back empty, look at `kubectl -n bebots logs deploy/searxng` and switch engines in its settings, under a new ConfigMap name.
 
 The repository and its images are private. `scripts/create-bebots-secrets.sh ghcr` stores the token the server downloads them with.

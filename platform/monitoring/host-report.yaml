@@ -1,0 +1,99 @@
+# Every hour: what the node's own system looks like, as one line of JSON in the
+# log. Alloy ships it to Loki and beBots' Vigia compares it with what it knew:
+# open ports, users, who may sign in over SSH, services that stopped, updates
+# that wait. It runs as the owner's number, reads a few files and changes none.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: host-report
+  namespace: monitoring
+data:
+  report.sh: |
+    set -u
+    list() { sort -u | awk 'BEGIN { printf "[" } NF { gsub(/["\\]/, ""); printf "%s\"%s\"", (n++ ? "," : ""), $0 } END { printf "]" }'; }
+    # Ports open to the network. Addresses of this machine only and Tailscale's own changing ports stay out.
+    # The files give the address in hexadecimal, four bytes at a time from the last to the first.
+    ports() {
+      awk '$4 == "0A" && $2 !~ /^[0-9A-F]{6}7F:/ && $2 !~ /^[0-9A-F]{4}[4-7][0-9A-F]64:/ { split($2, a, ":"); print a[2] }' /proc/net/tcp
+      awk '$4 == "0A" && $2 !~ /^0{24}01000000:/ && $2 !~ /^5C117AFD/ { split($2, a, ":"); print a[2] }' /proc/net/tcp6
+    }
+    hash() { cat "$@" 2>/dev/null | sha256sum | cut -c1-16; }
+    # /run/systemd/units has one link for each service that runs.
+    stopped() { for u in ssh fail2ban ufw unattended-upgrades k3s tailscaled cloudflared; do [ -L "/host/units/invocation:$u.service" ] || echo "$u"; done; grep -q '^ENABLED=yes' /host/etc/ufw/ufw.conf || echo "ufw (off in its settings)"; }
+    apt() { command apt -o Dir::Etc=/host/etc/apt -o Dir::State=/host/apt -o Dir::State::lists=/host/apt/lists -o Dir::State::status=/host/dpkg/status -o Dir::Cache=/tmp/apt -o Dir::Log=/tmp/apt "$@" 2>/dev/null; }
+    mkdir -p /tmp/apt/archives/partial
+    waiting=$(apt list --upgradable | grep -- '-security' | cut -d/ -f1)
+    newest=$(awk '/^Package: linux-image-[0-9]/ { p = $2 } /^Status: / { if (p !~ /unsigned/ && p != "" && $4 == "installed") print substr(p, 13); p = "" }' /host/dpkg/status | sort -V | tail -1)
+    running=$(uname -r)
+    printf '{"ports":%s,"users":%s,"files":{"The list of keys for SSH":"%s","The SSH settings":"%s","The groups":"%s","The firewall settings":"%s"},"stopped":%s,"security_updates":%d,"waiting":%s,"kernel":"%s","newest_kernel":"%s","reboot":%s}\n' \
+      "$(ports | while read -r p; do echo $((0x$p)); done | list)" \
+      "$(cut -d: -f1,3 /host/etc/passwd | list)" \
+      "$(hash /host/authorized_keys)" "$(hash /host/etc/ssh/sshd_config /host/etc/ssh/sshd_config.d/*)" "$(hash /host/etc/group)" "$(hash /host/etc/ufw/ufw.conf)" \
+      "$(stopped | list)" "$(echo "$waiting" | grep -c .)" "$(echo "$waiting" | list)" "$running" "$newest" "$([ "$running" = "$newest" ] && echo false || echo true)"
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: host-report
+  namespace: monitoring
+spec:
+  schedule: "7 * * * *"
+  timeZone: Europe/Lisbon
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      # Long enough for Alloy to find the pod and read its log.
+      ttlSecondsAfterFinished: 1800
+      template:
+        metadata:
+          labels: { app: host-report }
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # To see which ports the node listens on.
+          hostNetwork: true
+          securityContext:
+            runAsNonRoot: true
+            # The owner's number, which may read their authorized_keys.
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: host-report
+              image: debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+              command: ["/bin/bash", "/script/report.sh"]
+              volumeMounts:
+                - { name: script, mountPath: /script, readOnly: true }
+                - { name: tmp, mountPath: /tmp }
+                - { name: etc, mountPath: /host/etc, readOnly: true }
+                - { name: apt, mountPath: /host/apt, readOnly: true }
+                - { name: dpkg, mountPath: /host/dpkg, readOnly: true }
+                - { name: units, mountPath: /host/units, readOnly: true }
+                - { name: keys, mountPath: /host/authorized_keys, readOnly: true }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              resources:
+                requests: { cpu: 20m, memory: 32Mi }
+                limits: { memory: 192Mi }
+          volumes:
+            - name: script
+              configMap: { name: host-report }
+            - name: tmp
+              emptyDir: { sizeLimit: 256Mi }
+            - name: etc
+              hostPath: { path: /etc, type: Directory }
+            - name: apt
+              hostPath: { path: /var/lib/apt, type: Directory }
+            - name: dpkg
+              hostPath: { path: /var/lib/dpkg, type: Directory }
+            - name: units
+              hostPath: { path: /run/systemd/units, type: Directory }
+            - name: keys
+              hostPath: { path: /home/andre/.ssh/authorized_keys, type: File }

@@ -43,3 +43,74 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: bebots-computers
+---
+# What Vigia may see of the whole cluster. No Secrets, ConfigMaps or commands
+# in other apps, and nothing it could change.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: bebots-watch
+rules:
+  - apiGroups: [""]
+    resources: [pods, services, events, nodes, namespaces, persistentvolumeclaims, resourcequotas, limitranges]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, daemonsets, replicasets]
+    verbs: [get, list]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [get, list]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, networkpolicies]
+    verbs: [get, list]
+  - apiGroups: [events.k8s.io]
+    resources: [events]
+    verbs: [get, list]
+  - apiGroups: [kustomize.toolkit.fluxcd.io, helm.toolkit.fluxcd.io, source.toolkit.fluxcd.io, image.toolkit.fluxcd.io]
+    resources: [kustomizations, helmreleases, gitrepositories, imageupdateautomations]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: bebots-watch
+subjects:
+  - kind: ServiceAccount
+    name: bebots
+    namespace: bebots
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: bebots-watch
+---
+# The nightly scan only asks which images run.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bebots-scan
+  namespace: bebots
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: ghcr
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: bebots-scan
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: bebots-scan
+subjects:
+  - kind: ServiceAccount
+    name: bebots-scan
+    namespace: bebots
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: bebots-scan

@@ -13,6 +13,7 @@ resources:
   - kube-prometheus-stack.yaml
   - loki.yaml
   - alloy.yaml
+  - host-report.yaml
   # Moves to apps/beyou once beyou runs in the cluster (roadmap phase 2).
   - dashboards/server
   - dashboards/beyou

@@ -1,6 +1,7 @@
 # beBots (512Mi), its search (384Mi), the backup (256Mi) and the bots' computers: 512Mi each, or 1Gi
 # while the browser is on. So four computers fit, or two with a browser. The
-# next one is refused until one of them has been idle for 15 minutes.
+# next one is refused until one of them has been idle for 15 minutes. The
+# nightly scan (768Mi) runs in that same room, when the bots sleep.
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -12,7 +13,7 @@ spec:
     requests.memory: 896Mi
     limits.memory: 3200Mi
     pods: "10"
-    persistentvolumeclaims: "1"
+    persistentvolumeclaims: "2"
     services.nodeports: "0"
 ---
 apiVersion: v1

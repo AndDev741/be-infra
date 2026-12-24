@@ -46,11 +46,17 @@ spec:
           image: ghcr.io/anddev741/bebots:latest@sha256:53af2d703d99a02edfd6229a4cbc63bb7f99365328b7ee4247e5735d7ab4b047 # {"$imagepolicy": "bebots:bebots"}
           envFrom:
             - secretRef: {name: bebots}
+            - secretRef: {name: bebots-beat}
           env:
             - {name: BEBOTS_ORIGINS, value: "https://bots.beyouweb.com"}
             - {name: BEBOTS_SANDBOX, value: kubernetes}
             - {name: BEBOTS_SANDBOX_CLAIM, value: bebots-data}
             - {name: BEBOTS_SANDBOX_ACCOUNT, value: bebots-sandbox}
+            # What Vigia reads. What it may see of the cluster is in access.yaml.
+            - {name: BEBOTS_SERVER_METRICS, value: "http://kps-prometheus.monitoring.svc:9090"}
+            - {name: BEBOTS_SERVER_LOGS, value: "http://loki.monitoring.svc:3100"}
+            # A Worker on Cloudflare (outside/ in the beBots repository) that tells the owner when these signs of life stop.
+            - {name: BEBOTS_BEAT_URL, value: "https://bebots-outside.beyouwebapp.workers.dev/beat"}
             # For all computers together. Nothing else on the node may run as user 14600.
             - {name: BEBOTS_SANDBOX_PROCESSES, value: "1024"}
             - name: BEBOTS_SANDBOX_IMAGE
