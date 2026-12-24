@@ -23,7 +23,7 @@ metadata:
   name: bebots
   namespace: bebots
 spec:
-  replicas: 0
+  replicas: 1
   # One SQLite file and one scheduler.
   strategy:
     type: Recreate
