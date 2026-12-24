@@ -1,5 +1,5 @@
 # GlitchTip: error tracking, uptime monitors and heartbeats for every app.
-# One process runs web, worker and migrations (SERVER_ROLE=all_in_one).
+# One process runs web, worker, scheduler and migrations.
 # The browser SDKs reach it at mnt.beyouweb.com, the backends at
 # glitchtip.glitchtip.svc:8000 (beyou keeps a `glitchtip` alias Service).
 #
@@ -24,7 +24,7 @@ metadata:
   namespace: glitchtip
 spec:
   replicas: 1
-  # Two all_in_one pods would both run the scheduled tasks.
+  # One pod at a time: the memory limit and the uploads volume are sized for it.
   strategy:
     type: Recreate
   selector:
@@ -40,11 +40,10 @@ spec:
         fsGroup: 5000
       containers:
         - name: glitchtip
-          image: glitchtip/glitchtip:6.2.2@sha256:ef28cc4b92c8c9e427b8ddd55682d6aa155129ddf1c5db5f6bbbd09155fd3b6e
+          image: glitchtip/glitchtip:7.0.3@sha256:c25e1eb4cfdab78e58a9a32e6a91e2ba883151c3424ae82673b275318436150a
           envFrom:
             - secretRef: { name: glitchtip }
           env:
-            - { name: SERVER_ROLE, value: all_in_one }
             - { name: VALKEY_URL, value: "redis://glitchtip-valkey:6379" }
             - { name: GLITCHTIP_DOMAIN, value: "https://mnt.beyouweb.com" }
             # The first account can always self-register; every later signup is
