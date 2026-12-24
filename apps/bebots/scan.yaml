@@ -57,7 +57,7 @@ spec:
       activeDeadlineSeconds: 6000
       template:
         metadata:
-          labels: { app: bebots-scan }
+          labels: {app: bebots-scan}
         spec:
           serviceAccountName: bebots-scan
           automountServiceAccountToken: false
@@ -68,58 +68,58 @@ spec:
             runAsUser: 14602
             runAsGroup: 14602
             fsGroup: 14602
-            seccompProfile: { type: RuntimeDefault }
+            seccompProfile: {type: RuntimeDefault}
           initContainers:
             - name: images
-              image: ghcr.io/anddev741/bebots:latest@sha256:53af2d703d99a02edfd6229a4cbc63bb7f99365328b7ee4247e5735d7ab4b047 # {"$imagepolicy": "bebots:bebots"}
+              image: ghcr.io/anddev741/bebots:latest@sha256:ef5201f2a1e550508169fc081f6a6fd5e318be5a5515a24286b818ea5f0c1438 # {"$imagepolicy": "bebots:bebots"}
               command: ["/bin/sh", "-ec"]
               args:
                 - |
                   kubectl get pods -A -o jsonpath='{range .items[*]}{range .spec.containers[*]}{.image}{"\n"}{end}{end}' | sort -u > /work/images
                   echo "$(wc -l < /work/images) images"
               volumeMounts:
-                - { name: work, mountPath: /work }
+                - {name: work, mountPath: /work}
                 # Only this step may talk to the cluster.
-                - { name: token, mountPath: /var/run/secrets/kubernetes.io/serviceaccount, readOnly: true }
+                - {name: token, mountPath: /var/run/secrets/kubernetes.io/serviceaccount, readOnly: true}
               securityContext: &closed
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
-                capabilities: { drop: [ALL] }
+                capabilities: {drop: [ALL]}
               resources:
-                requests: { cpu: 20m, memory: 32Mi }
-                limits: { memory: 128Mi }
+                requests: {cpu: 20m, memory: 32Mi}
+                limits: {memory: 128Mi}
           containers:
             - name: scan
               image: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
               command: ["/bin/sh", "/script/scan.sh"]
               env:
-                - { name: DOCKER_CONFIG, value: /auth }
-                - { name: HOME, value: /tmp }
-                - { name: GOMEMLIMIT, value: 600MiB }
+                - {name: DOCKER_CONFIG, value: /auth}
+                - {name: HOME, value: /tmp}
+                - {name: GOMEMLIMIT, value: 600MiB}
               volumeMounts:
-                - { name: work, mountPath: /work, readOnly: true }
-                - { name: script, mountPath: /script, readOnly: true }
-                - { name: auth, mountPath: /auth, readOnly: true }
-                - { name: cache, mountPath: /cache }
-                - { name: tmp, mountPath: /tmp }
+                - {name: work, mountPath: /work, readOnly: true}
+                - {name: script, mountPath: /script, readOnly: true}
+                - {name: auth, mountPath: /auth, readOnly: true}
+                - {name: cache, mountPath: /cache}
+                - {name: tmp, mountPath: /tmp}
               securityContext: *closed
               resources:
-                requests: { cpu: 50m, memory: 128Mi }
-                limits: { cpu: "1", memory: 768Mi }
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 768Mi}
           volumes:
             - name: work
-              emptyDir: { sizeLimit: 1Mi }
+              emptyDir: {sizeLimit: 1Mi}
             - name: tmp
-              emptyDir: { sizeLimit: 6Gi }
+              emptyDir: {sizeLimit: 6Gi}
             - name: script
-              configMap: { name: bebots-scan }
+              configMap: {name: bebots-scan}
             - name: cache
-              persistentVolumeClaim: { claimName: bebots-scan }
+              persistentVolumeClaim: {claimName: bebots-scan}
             - name: auth
-              secret: { secretName: ghcr, items: [{ key: .dockerconfigjson, path: config.json }] }
+              secret: {secretName: ghcr, items: [{key: .dockerconfigjson, path: config.json}]}
             - name: token
               projected:
                 sources:
-                  - serviceAccountToken: { path: token, expirationSeconds: 3600 }
-                  - configMap: { name: kube-root-ca.crt, items: [{ key: ca.crt, path: ca.crt }] }
-                  - downwardAPI: { items: [{ path: namespace, fieldRef: { fieldPath: metadata.namespace } }] }
+                  - serviceAccountToken: {path: token, expirationSeconds: 3600}
+                  - configMap: {name: kube-root-ca.crt, items: [{key: ca.crt, path: ca.crt}]}
+                  - downwardAPI: {items: [{path: namespace, fieldRef: {fieldPath: metadata.namespace}}]}
