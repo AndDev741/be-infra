@@ -54,11 +54,6 @@ spec:
           env:
             - { name: DATA_DIR, value: /app/data }
             - { name: REDIS_URL, value: "redis://redis:6379" }
-            # Proxy only, to save memory: /dashboard and /home answer 404 and the
-            # dashboard's sync jobs don't start. /v1, the management API and token
-            # refresh stay on. Remove it and let the pod restart to get the
-            # dashboard back.
-            - { name: OMNIROUTE_HEADLESS, value: "1" }
             # Heap cap; the container limit below leaves room for the rest.
             # Lowering it does not shrink the process: at 384 it still sat at
             # ~470Mi, most of it native (Next.js, SQLite, sqlite-vec), so a
