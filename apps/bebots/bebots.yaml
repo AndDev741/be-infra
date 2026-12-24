@@ -43,7 +43,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: bebots
-          image: ghcr.io/anddev741/bebots:latest@sha256:da5802514c3592e4781f9f9d46029d7906f7c4c5f28302c907447b114c7ca38f # {"$imagepolicy": "bebots:bebots"}
+          image: ghcr.io/anddev741/bebots:latest@sha256:793a296b53edb813f2278495232ab6283cd2803f33118a666d8cbfa0c61109e3 # {"$imagepolicy": "bebots:bebots"}
           envFrom:
             - secretRef: {name: bebots}
           env:
@@ -54,7 +54,7 @@ spec:
             # For all computers together. Nothing else on the node may run as user 14600.
             - {name: BEBOTS_SANDBOX_PROCESSES, value: "1024"}
             - name: BEBOTS_SANDBOX_IMAGE
-              value: ghcr.io/anddev741/bebots-sandbox:latest@sha256:f1b0f99d655fcbd67acd95be59b93dc7e6856ee5b55a9c74384a08e1cf5660bc # {"$imagepolicy": "bebots:bebots-sandbox"}
+              value: ghcr.io/anddev741/bebots-sandbox:latest@sha256:a6cb3d582ad7f72b2a62eeec38c3e18d3a87ffe47d163799cc1cc481cbf21bd7 # {"$imagepolicy": "bebots:bebots-sandbox"}
             - name: BEBOTS_BROWSER_IMAGE
               value: ghcr.io/anddev741/bebots-browser:latest@sha256:464bb885c9affed059154ceabbc792363346efb4dd6108832ec92f00c4d15e3f # {"$imagepolicy": "bebots:bebots-browser"}
           ports:

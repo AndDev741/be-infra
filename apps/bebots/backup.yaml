@@ -42,7 +42,7 @@ spec:
               emptyDir: {}
           initContainers:
             - name: dump
-              image: ghcr.io/anddev741/bebots-sandbox:latest@sha256:f1b0f99d655fcbd67acd95be59b93dc7e6856ee5b55a9c74384a08e1cf5660bc # {"$imagepolicy": "bebots:bebots-sandbox"}
+              image: ghcr.io/anddev741/bebots-sandbox:latest@sha256:a6cb3d582ad7f72b2a62eeec38c3e18d3a87ffe47d163799cc1cc481cbf21bd7 # {"$imagepolicy": "bebots:bebots-sandbox"}
               command: ["/bin/sh", "-ec"]
               args:
                 - |
