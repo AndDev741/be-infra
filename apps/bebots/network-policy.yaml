@@ -73,3 +73,15 @@ spec:
               - 172.16.0.0/12
               - 192.168.0.0/16
               - 224.0.0.0/4
+---
+# The computer of the bot that changes beBots itself. Nothing goes out, so it cannot be told
+# anything by a website, and the source code it works on stays inside. beBots checks this too.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sealed-no-network
+  namespace: bebots
+spec:
+  podSelector:
+    matchLabels: { app: bebots-sealed }
+  policyTypes: [Ingress, Egress]
