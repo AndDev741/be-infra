@@ -44,7 +44,7 @@ spec:
             seccompProfile: {type: RuntimeDefault}
           containers:
             - name: apscrap
-              image: ghcr.io/anddev741/apscrap:latest@sha256:a60b1f51e50f43c90ae7e00d402e3ba6cf7a48490a92461198aac8f3a99f7c4e # {"$imagepolicy": "apscrap:apscrap"}
+              image: ghcr.io/anddev741/apscrap:latest@sha256:e934a8f74f992515cfbcc7e98e1f3d04c25765520efc9b21d00464a4aec251b3 # {"$imagepolicy": "apscrap:apscrap"}
               command: ["/usr/bin/tini", "--", "/bin/sh", "-ec"]
               args:
                 - |
