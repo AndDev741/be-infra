@@ -141,6 +141,10 @@ flux resume image update <app>
 
 GlitchTip, OmniRoute and their caches are pinned by digest and updated by hand.
 
+### The API map
+
+<https://apis.beyouweb.com> (behind Access) lists every API that runs from here. It is built from this repository by `api-map`, which is private. A new host, service, chart or database needs an entry in its `catalogue.yaml`; until it has one, the build of the map fails and names what is missing.
+
 ## Monitoring
 
 Grafana is at https://obs.beyouweb.com. The admin login is in `platform/monitoring/secrets/grafana-admin.sops.yaml`.
