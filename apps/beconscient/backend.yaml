@@ -21,7 +21,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: backend
-          image: ghcr.io/anddev741/beconscient-backend:latest@sha256:711099fce12b03df1150438a158fdb6e112f54ef375b1b952715eb7cfac31a2d # {"$imagepolicy": "beconscient:beconscient-backend"}
+          image: ghcr.io/anddev741/beconscient-backend:latest@sha256:9dd598c1ab13dfbb37713510c5636eef30364f1173e08687798712c12d3fdb48 # {"$imagepolicy": "beconscient:beconscient-backend"}
           ports:
             - containerPort: 8080
           envFrom:
