@@ -43,7 +43,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: bebots
-          image: ghcr.io/anddev741/bebots:latest@sha256:17b84226ef884237f619b515765e75728eb845f46581cb3940820097e76cde90 # {"$imagepolicy": "bebots:bebots"}
+          image: ghcr.io/anddev741/bebots:latest@sha256:72c2bd49efd9594cf9b4a0aeadccec3c9c99e19e4dda54a390340ae8b9e39fc4 # {"$imagepolicy": "bebots:bebots"}
           envFrom:
             - secretRef: {name: bebots}
             - secretRef: {name: bebots-beat}
