@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: nginx
-          image: ghcr.io/anddev741/beconscient-frontend:latest@sha256:35f0436e503cf373ae5ae0f42c3a314447a83dcdfa44945537e313b349b5cdef # {"$imagepolicy": "beconscient:beconscient-frontend"}
+          image: ghcr.io/anddev741/beconscient-frontend:latest@sha256:674078e25617c54ddc7634d51df393060415259330c3d67cfa725723f68d7c8d # {"$imagepolicy": "beconscient:beconscient-frontend"}
           ports:
             - containerPort: 8080
           resources:
