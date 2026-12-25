@@ -68,7 +68,7 @@ spec:
                 limits: { memory: 128Mi }
           containers:
             - name: restic
-              image: restic/restic:0.18.1
+              image: restic/restic:0.20.0
               envFrom:
                 - secretRef:
                     name: beconscient-backup
@@ -123,7 +123,7 @@ spec:
               emptyDir: {}
           initContainers:
             - name: fetch
-              image: restic/restic:0.18.1
+              image: restic/restic:0.20.0
               envFrom:
                 - secretRef:
                     name: beconscient-backup
