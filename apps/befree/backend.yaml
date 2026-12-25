@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: ghcr.io/anddev741/befree-backend:latest@sha256:5b2c36c766e346fc33cd86ba331d7320105d81183aa2ccffdc02db405ed65c28 # {"$imagepolicy": "befree:befree-backend"}
+          image: ghcr.io/anddev741/befree-backend:latest@sha256:45d5b4dc1daca2a6cfd615d39d3919cb1061f838f1f0dd1e0f79fb9c5f96a0c2 # {"$imagepolicy": "befree:befree-backend"}
           ports:
             - containerPort: 8080
           env:
