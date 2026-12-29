@@ -121,18 +121,30 @@ spec:
             runAsUser: 70
             runAsGroup: 70
             fsGroup: 70
-          # The dump is 450 MiB and the database 1.6 GB (2026-12-29). The limits
-          # keep a runaway drill from filling the node's disk.
+          # The dump is 450 MiB and the database 1.6 GB (2026-12-29). The limit
+          # keeps a runaway drill from filling the node's disk.
           volumes:
-            - name: restore
-              emptyDir: { sizeLimit: 3Gi }
+            - name: tools
+              emptyDir: { sizeLimit: 100Mi }
             - name: scratch
-              emptyDir: { sizeLimit: 8Gi }
+              emptyDir: { sizeLimit: 5Gi }
             - name: cache
               emptyDir: {}
           initContainers:
-            - name: fetch
+            # The drill reads the dump straight from restic, which the postgres
+            # image does not have.
+            - name: restic
               image: restic/restic:0.20.0
+              command: ["/bin/sh", "-ec", 'cp "$(command -v restic)" /tools/']
+              volumeMounts:
+                - name: tools
+                  mountPath: /tools
+              resources:
+                requests: { cpu: 50m, memory: 32Mi }
+                limits: { memory: 64Mi }
+          containers:
+            - name: drill
+              image: postgres:17-alpine
               envFrom:
                 - secretRef:
                     name: apscrap-backup
@@ -141,38 +153,24 @@ spec:
                   value: /cache
               command: ["/bin/sh", "-ec"]
               args:
-                - restic restore latest --host apscrap-backup --tag k3s-postgres --target /restore
-              volumeMounts:
-                - name: restore
-                  mountPath: /restore
-                - name: cache
-                  mountPath: /cache
-              resources:
-                requests: { cpu: 50m, memory: 64Mi }
-                limits: { memory: 256Mi }
-          containers:
-            - name: drill
-              image: postgres:17-alpine
-              envFrom:
-                - secretRef:
-                    name: apscrap-backup
-              command: ["/bin/sh", "-ec"]
-              args:
                 - |
+                  set -o pipefail
                   export PGDATA=/scratch/pgdata
-                  initdb -D "$PGDATA" -U drill --auth=trust >/dev/null
-                  # Nothing here has to survive a crash, so it spares the disk.
-                  pg_ctl -D "$PGDATA" -o "-c listen_addresses='' -k /tmp -c fsync=off -c full_page_writes=off -c autovacuum=off -c max_wal_size=256MB" -w start >/dev/null
+                  initdb -N -D "$PGDATA" -U drill --auth=trust >/dev/null
+                  # Nothing here has to survive a crash, so it writes no log and never syncs.
+                  pg_ctl -D "$PGDATA" -o "-c listen_addresses='' -k /tmp -c fsync=off -c wal_level=minimal -c max_wal_senders=0 -c autovacuum=off" -w start >/dev/null
                   failures=0
                   for db in $DATABASES; do
-                    dump=$(find /restore -name "$db.dump" | head -n1)
-                    if [ -z "$dump" ] || [ ! -s "$dump" ]; then echo "MISSING dump for $db"; failures=$((failures+1)); continue; fi
                     scratch="${db}_restorecheck"
                     createdb -h /tmp -U drill "$scratch"
-                    pg_restore --no-owner --no-privileges -h /tmp -U drill -d "$scratch" "$dump" || echo "WARN pg_restore reported errors for $db"
+                    # Slowly and without a copy on disk: a burst of writes stalls this node.
+                    if ! /tools/restic dump --limit-download 2048 --host apscrap-backup --tag k3s-postgres latest "/dumps/$db.dump" \
+                      | pg_restore --single-transaction --no-owner --no-privileges -h /tmp -U drill -d "$scratch"; then
+                      echo "FAIL     the dump of $db does not restore"; failures=$((failures+1)); continue
+                    fi
                     tables=$(psql -d "$db" -Atc \
                       "select quote_ident(schemaname)||'.'||quote_ident(relname) from pg_stat_user_tables order by 1")
-                    [ -n "$tables" ] || { echo "MISSING live tables of $db"; failures=$((failures+1)); }
+                    [ -n "$tables" ] || { echo "MISSING  live tables of $db"; failures=$((failures+1)); }
                     for t in $tables; do
                       restored=$(psql -h /tmp -U drill -d "$scratch" -Atc "select count(*) from $t" 2>/dev/null || echo absent)
                       if [ "$restored" = absent ]; then echo "MISSING  $db $t"; failures=$((failures+1)); continue; fi
@@ -185,11 +183,13 @@ spec:
                   if [ "$failures" -gt 0 ]; then echo "FAIL: $failures problem(s); the backup is not trustworthy"; exit 1; fi
                   echo "PASS"
               volumeMounts:
-                - name: restore
-                  mountPath: /restore
+                - name: tools
+                  mountPath: /tools
                   readOnly: true
+                - name: cache
+                  mountPath: /cache
                 - name: scratch
                   mountPath: /scratch
               resources:
                 requests: { cpu: 50m, memory: 64Mi }
-                limits: { memory: 384Mi }
+                limits: { memory: 512Mi }

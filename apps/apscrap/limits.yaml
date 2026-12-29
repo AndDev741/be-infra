@@ -1,5 +1,5 @@
 # One small always-on app (apscrap-web, 128Mi request) plus one nightly crawl
-# Job, one backup Job and on Sundays its restore drill (384Mi), never at the same time. The crawl peaks around 300Mi
+# Job, one backup Job and on Sundays its restore drill (512Mi), never at the same time. The crawl peaks around 300Mi
 # while wrangler deploys the site; the database lives in data/.
 apiVersion: v1
 kind: ResourceQuota
