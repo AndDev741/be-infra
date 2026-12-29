@@ -82,3 +82,102 @@ spec:
               resources:
                 requests: {cpu: 50m, memory: 64Mi}
                 limits: {memory: 256Mi}
+---
+# Every Sunday: the latest copy is restored inside this pod and compared with
+# what beBots has now. The live counts may have grown since; a table that is
+# missing or lost all its rows, or a bot that lost all its files, fails the drill.
+# A failed drill makes the "CronJob failed" Grafana alert email.
+#
+# At 07:30 it is clear of the backups (up to 06:10), the other drills (04:15,
+# 05:00 and 07:00) and the bots' morning routines from 08:00 on.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: restore-check
+  namespace: bebots
+spec:
+  schedule: "30 7 * * 0"
+  timeZone: Europe/Lisbon
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels: {app: bebots-backup}
+        spec:
+          serviceAccountName: bebots-sandbox
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 14600
+            runAsGroup: 14600
+            fsGroup: 14600
+            seccompProfile: {type: RuntimeDefault}
+          volumes:
+            - name: data
+              persistentVolumeClaim: {claimName: bebots-data}
+            - name: restore
+              emptyDir: {sizeLimit: 6Gi}
+            - name: cache
+              emptyDir: {}
+          initContainers:
+            - name: fetch
+              image: restic/restic:0.20.0
+              envFrom:
+                - secretRef: {name: bebots-backup}
+              env:
+                - {name: RESTIC_CACHE_DIR, value: /cache}
+              command: ["/bin/sh", "-ec"]
+              args:
+                - restic restore latest --host bebots-backup --tag bebots --target /restore
+              volumeMounts:
+                - {name: restore, mountPath: /restore}
+                - {name: cache, mountPath: /cache}
+              securityContext: &shut
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 256Mi}
+          containers:
+            - name: drill
+              image: ghcr.io/anddev741/bebots-sandbox:latest@sha256:a6cb3d582ad7f72b2a62eeec38c3e18d3a87ffe47d163799cc1cc481cbf21bd7 # {"$imagepolicy": "bebots:bebots-sandbox"}
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  db=/restore/dumps/bebots.db
+                  [ -s "$db" ] || { echo "FAIL: no bebots.db in the snapshot"; exit 1; }
+                  cp "$db" /tmp/check.db
+                  [ "$(sqlite3 /tmp/check.db 'PRAGMA integrity_check')" = ok ] || { echo "FAIL: bebots.db is damaged"; exit 1; }
+                  live() { sqlite3 -cmd '.timeout 20000' 'file:/data/bebots.db?mode=ro' "$1"; }
+                  tables=$(live "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY 1")
+                  [ -n "$tables" ] || { echo "FAIL: the live database has no tables"; exit 1; }
+                  failures=0
+                  for t in $tables; do
+                    restored=$(sqlite3 /tmp/check.db "SELECT count(*) FROM \"$t\"" 2>/dev/null || echo absent)
+                    if [ "$restored" = absent ]; then echo "MISSING  $t"; failures=$((failures+1)); continue; fi
+                    live=$(live "SELECT count(*) FROM \"$t\"")
+                    if [ "$live" -gt 0 ] && [ "$restored" -eq 0 ]; then echo "EMPTY    $t live=$live"; failures=$((failures+1));
+                    else echo "ok       $t live=$live restored=$restored"; fi
+                  done
+                  # The bots' files that were there when the backup ran, without what it leaves out.
+                  files() { find "$1" \( -name .cache -o -name node_modules -o -name .venv -o -path '*/.local/lib' \) -prune -o -type f ! -newer "$db" -print 2>/dev/null | wc -l; }
+                  for h in /data/homes/*/; do
+                    id=$(basename "$h"); live=$(files "$h"); restored=$(files "/restore/data/homes/$id")
+                    if [ "$live" -gt 0 ] && [ "$restored" -eq 0 ]; then echo "EMPTY    files of $id live=$live"; failures=$((failures+1));
+                    else echo "ok       files of $id live=$live restored=$restored"; fi
+                  done
+                  if [ "$failures" -gt 0 ]; then echo "FAIL: $failures problem(s); the backup is not trustworthy"; exit 1; fi
+                  echo PASS
+              volumeMounts:
+                - {name: data, mountPath: /data, readOnly: true}
+                - {name: restore, mountPath: /restore, readOnly: true}
+              securityContext: *shut
+              resources:
+                requests: {cpu: 50m, memory: 32Mi}
+                limits: {memory: 128Mi}

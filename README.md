@@ -237,7 +237,7 @@ Backups are logical and per app. restic encrypts them in the pod before they lea
 | `beyou/backup` (03:20) | `beyou` database and uploads | restic on Cloudflare R2, heartbeat to GlitchTip |
 | `beconscient/backup` (03:40) | `beconscient` and `befree` databases | restic on Cloudflare R2 |
 | `apscrap/backup` (06:10) | `apscrap` database | restic on Cloudflare R2 |
-| `bebots/backup` (04:50) | beBots' database and the bots' files, no restore drill | restic on Cloudflare R2 |
+| `bebots/backup` (04:50) | beBots' database and the bots' files | restic on Cloudflare R2 |
 
 ```sh
 kubectl -n <ns> create job --from=cronjob/backup backup-manual
