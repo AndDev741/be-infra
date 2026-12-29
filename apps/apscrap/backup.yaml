@@ -86,3 +86,110 @@ spec:
               resources:
                 requests: { cpu: 50m, memory: 64Mi }
                 limits: { memory: 256Mi }
+---
+# Every Sunday: the latest dump goes into a throwaway Postgres inside this pod
+# (never into the shared one) and its row counts are compared with the live
+# database. The live counts may have grown since; a table that is missing, or
+# empty while the live one has rows, fails the drill. A failed drill makes the
+# "CronJob failed" Grafana alert email.
+#
+# At 07:00 it is clear of the crawl (04:20, done by 05:30), the backups up to
+# 06:10 and the other two drills (04:15 and 05:00).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: restore-check
+  namespace: apscrap
+spec:
+  schedule: "0 7 * * 0"
+  timeZone: Europe/Lisbon
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels: { app: apscrap-backup }
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            fsGroup: 70
+          # The dump is 450 MiB and the database 1.6 GB (2026-12-29). The limits
+          # keep a runaway drill from filling the node's disk.
+          volumes:
+            - name: restore
+              emptyDir: { sizeLimit: 3Gi }
+            - name: scratch
+              emptyDir: { sizeLimit: 8Gi }
+            - name: cache
+              emptyDir: {}
+          initContainers:
+            - name: fetch
+              image: restic/restic:0.20.0
+              envFrom:
+                - secretRef:
+                    name: apscrap-backup
+              env:
+                - name: RESTIC_CACHE_DIR
+                  value: /cache
+              command: ["/bin/sh", "-ec"]
+              args:
+                - restic restore latest --host apscrap-backup --tag k3s-postgres --target /restore
+              volumeMounts:
+                - name: restore
+                  mountPath: /restore
+                - name: cache
+                  mountPath: /cache
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 256Mi }
+          containers:
+            - name: drill
+              image: postgres:17-alpine
+              envFrom:
+                - secretRef:
+                    name: apscrap-backup
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  export PGDATA=/scratch/pgdata
+                  initdb -D "$PGDATA" -U drill --auth=trust >/dev/null
+                  # Nothing here has to survive a crash, so it spares the disk.
+                  pg_ctl -D "$PGDATA" -o "-c listen_addresses='' -k /tmp -c fsync=off -c full_page_writes=off -c autovacuum=off -c max_wal_size=256MB" -w start >/dev/null
+                  failures=0
+                  for db in $DATABASES; do
+                    dump=$(find /restore -name "$db.dump" | head -n1)
+                    if [ -z "$dump" ] || [ ! -s "$dump" ]; then echo "MISSING dump for $db"; failures=$((failures+1)); continue; fi
+                    scratch="${db}_restorecheck"
+                    createdb -h /tmp -U drill "$scratch"
+                    pg_restore --no-owner --no-privileges -h /tmp -U drill -d "$scratch" "$dump" || echo "WARN pg_restore reported errors for $db"
+                    tables=$(psql -d "$db" -Atc \
+                      "select quote_ident(schemaname)||'.'||quote_ident(relname) from pg_stat_user_tables order by 1")
+                    [ -n "$tables" ] || { echo "MISSING live tables of $db"; failures=$((failures+1)); }
+                    for t in $tables; do
+                      restored=$(psql -h /tmp -U drill -d "$scratch" -Atc "select count(*) from $t" 2>/dev/null || echo absent)
+                      if [ "$restored" = absent ]; then echo "MISSING  $db $t"; failures=$((failures+1)); continue; fi
+                      live=$(psql -d "$db" -Atc "select count(*) from $t")
+                      if [ "$live" -gt 0 ] && [ "$restored" -eq 0 ]; then echo "EMPTY    $db $t live=$live"; failures=$((failures+1));
+                      else echo "ok       $db $t live=$live restored=$restored"; fi
+                    done
+                  done
+                  pg_ctl -D "$PGDATA" -m fast stop >/dev/null
+                  if [ "$failures" -gt 0 ]; then echo "FAIL: $failures problem(s); the backup is not trustworthy"; exit 1; fi
+                  echo "PASS"
+              volumeMounts:
+                - name: restore
+                  mountPath: /restore
+                  readOnly: true
+                - name: scratch
+                  mountPath: /scratch
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 384Mi }
