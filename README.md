@@ -2,7 +2,7 @@
 
 # be-infra
 
-[![Flux](https://img.shields.io/badge/Flux-v2.9.6-5468ff?style=flat-square&logo=flux&logoColor=white)](https://fluxcd.io)
+[![Flux](https://img.shields.io/badge/Flux-v2.10.2-5468ff?style=flat-square&logo=flux&logoColor=white)](https://fluxcd.io)
 [![k3s](https://img.shields.io/badge/k3s-single_node-ffc61c?style=flat-square&logo=k3s&logoColor=black)](https://k3s.io)
 [![CloudNativePG](https://img.shields.io/badge/PostgreSQL-17-4169e1?style=flat-square&logo=postgresql&logoColor=white)](https://cloudnative-pg.io)
 [![SOPS](https://img.shields.io/badge/secrets-SOPS_%2B_age-555?style=flat-square)](https://getsops.io)
