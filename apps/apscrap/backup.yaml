@@ -164,8 +164,10 @@ spec:
                     scratch="${db}_restorecheck"
                     createdb -h /tmp -U drill "$scratch"
                     # Slowly and without a copy on disk: a burst of writes stalls this node.
+                    # The restore ends by filling mv_deals. A new database has no statistics,
+                    # so Postgres picks nested loops for it and runs for over 50 minutes.
                     if ! /tools/restic dump --limit-download 2048 --host apscrap-backup --tag k3s-postgres latest "/dumps/$db.dump" \
-                      | pg_restore --single-transaction --no-owner --no-privileges -h /tmp -U drill -d "$scratch"; then
+                      | PGOPTIONS="-c enable_nestloop=off" pg_restore --single-transaction --no-owner --no-privileges -h /tmp -U drill -d "$scratch"; then
                       echo "FAIL     the dump of $db does not restore"; failures=$((failures+1)); continue
                     fi
                     tables=$(psql -d "$db" -Atc \
