@@ -59,6 +59,9 @@ spec:
             - {name: BEBOTS_BEAT_URL, value: "https://bebots-outside.beyouwebapp.workers.dev/beat"}
             # For all computers together. Nothing else on the node may run as user 14600.
             - {name: BEBOTS_SANDBOX_PROCESSES, value: "1024"}
+            # A computer with the browser. beBots' own default is 1g. The highest measured
+            # by 2026-12-29 was 736Mi, so heavy pages may get it killed.
+            - {name: BEBOTS_BROWSER_MEMORY, value: 768m}
             - name: BEBOTS_SANDBOX_IMAGE
               value: ghcr.io/anddev741/bebots-sandbox:latest@sha256:a6cb3d582ad7f72b2a62eeec38c3e18d3a87ffe47d163799cc1cc481cbf21bd7 # {"$imagepolicy": "bebots:bebots-sandbox"}
             - name: BEBOTS_BROWSER_IMAGE
