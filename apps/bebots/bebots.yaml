@@ -59,8 +59,9 @@ spec:
             - {name: BEBOTS_BEAT_URL, value: "https://bebots-outside.beyouwebapp.workers.dev/beat"}
             # For all computers together. Nothing else on the node may run as user 14600.
             - {name: BEBOTS_SANDBOX_PROCESSES, value: "1024"}
-            # Computers on at once; the next bot waits for its turn. Two starting together at
-            # 08:30 on 2026-12-29 left the node without memory. Read from be-bots#4 on.
+            # Computers on at once; the next bot waits for its turn. When two started
+            # together at 08:30 on 2026-12-29 the node swapped so much that 17 containers
+            # restarted. Read from be-bots#4 on.
             - {name: BEBOTS_SANDBOX_MAX, value: "1"}
             # A computer with the browser. beBots' own default is 1g. The highest measured
             # by 2026-12-29 was 736Mi, so heavy pages may get it killed.
