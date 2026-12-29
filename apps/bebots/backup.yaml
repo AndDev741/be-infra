@@ -83,7 +83,7 @@ spec:
                 requests: {cpu: 50m, memory: 64Mi}
                 limits: {memory: 256Mi}
 ---
-# Every Sunday: the latest copy is restored inside this pod and compared with
+# Every Sunday: the latest copy is read back inside this pod and compared with
 # what beBots has now. The live counts may have grown since; a table that is
 # missing or lost all its rows, or a bot that lost all its files, fails the drill.
 # A failed drill makes the "CronJob failed" Grafana alert email.
@@ -122,7 +122,7 @@ spec:
             - name: data
               persistentVolumeClaim: {claimName: bebots-data}
             - name: restore
-              emptyDir: {sizeLimit: 6Gi}
+              emptyDir: {sizeLimit: 1Gi}
             - name: cache
               emptyDir: {}
           initContainers:
@@ -134,7 +134,13 @@ spec:
                 - {name: RESTIC_CACHE_DIR, value: /cache}
               command: ["/bin/sh", "-ec"]
               args:
-                - restic restore latest --host bebots-backup --tag bebots --target /restore
+                - |
+                  set -o pipefail
+                  of="--host bebots-backup --tag bebots latest"
+                  restic dump --archive tar $of /dumps | tar -x -C /restore
+                  # Reads every file back, and keeps only the list: writing 900 MiB at once stalls this node.
+                  restic dump --archive tar $of /data/homes | tar -tv | grep '^-' > /restore/files
+                  echo "read $(wc -l < /restore/files) files"
               volumeMounts:
                 - {name: restore, mountPath: /restore}
                 - {name: cache, mountPath: /cache}
@@ -166,9 +172,9 @@ spec:
                     else echo "ok       $t live=$live restored=$restored"; fi
                   done
                   # The bots' files that were there when the backup ran, without what it leaves out.
-                  files() { find "$1" \( -name .cache -o -name node_modules -o -name .venv -o -path '*/.local/lib' \) -prune -o -type f ! -newer "$db" -print 2>/dev/null | wc -l; }
                   for h in /data/homes/*/; do
-                    id=$(basename "$h"); live=$(files "$h"); restored=$(files "/restore/data/homes/$id")
+                    id=$(basename "$h"); restored=$(grep -c " /*data/homes/$id/" /restore/files || true)
+                    live=$(find "$h" \( -name .cache -o -name node_modules -o -name .venv -o -path '*/.local/lib' \) -prune -o -type f ! -newer "$db" -print | wc -l)
                     if [ "$live" -gt 0 ] && [ "$restored" -eq 0 ]; then echo "EMPTY    files of $id live=$live"; failures=$((failures+1));
                     else echo "ok       files of $id live=$live restored=$restored"; fi
                   done
