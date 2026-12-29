@@ -244,6 +244,9 @@ kubectl -n <ns> create job --from=cronjob/backup backup-manual
 kubectl -n <ns> create job --from=cronjob/restore-check restore-manual
 ```
 
+> [!WARNING]
+> To recover `apscrap`, run `pg_restore` with `PGOPTIONS="-c enable_nestloop=off"`. The restore ends by filling the `mv_deals` materialized view, and in a new database that step ran for over 50 minutes without it and never finished.
+
 > [!NOTE]
 > There is no continuous (WAL) archiving yet, because the CloudNativePG barman plugin needs cert-manager. Keep the restic passwords in the password manager too; without them a lost disk also loses the backups.
 
