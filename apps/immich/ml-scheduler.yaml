@@ -86,7 +86,9 @@ spec:
   failedJobsHistoryLimit: 2
   jobTemplate:
     spec:
-      backoffLimit: 0
+      # Immich may be restarting: two more tries, 10 and 20 seconds apart. The
+      # deadline is for all of them together.
+      backoffLimit: 2
       activeDeadlineSeconds: 120
       ttlSecondsAfterFinished: 600
       template:
