@@ -337,7 +337,7 @@ To check it from anywhere with Godot: `godot --headless --path <testgame-rooms> 
 
 [beBots](https://github.com/AndDev741/be-bots) at bots.beyouweb.com: personal AI bots, one binary with SQLite on the `bebots-data` volume. It sits behind Cloudflare Access, except `/api/v1`, `/api/mcp`, `/hook` and `/p`, which have keys or secret links of their own.
 
-Each bot works in a pod that beBots starts in the same namespace (label `bebots=1`) and removes after 15 idle minutes. Those pods run commands the bots write, so they have no token and no rights, and `sandbox-internet-only` keeps them off the LAN, the node and every other app. beBots refuses to use a pod while that rule does not hold.
+Each bot works in a pod that beBots starts in the same namespace (label `bebots=1`) and removes after 15 idle minutes. Only one is on at a time (`BEBOTS_SANDBOX_MAX`), and the next bot waits for its turn. Those pods run commands the bots write, so they have no token and no rights, and `sandbox-internet-only` keeps them off the LAN, the node and every other app. beBots refuses to use a pod while that rule does not hold.
 
 One of the bots, Vigia, watches this server. beBots reads Prometheus, Loki and the cluster (`bebots-watch` in `access.yaml`: read only, without Secrets or ConfigMaps) every five minutes, and the bot looks into what is new. It adds to Grafana's email alerts and repeats some of them. Two jobs write what it cannot see otherwise into the logs: `monitoring/host-report` every hour (open ports, users, SSH keys, services, updates) and `bebots/scan` at 01:30 (known flaws in the running images, with Trivy). When beBots goes silent for 16 minutes, the Worker `bebots-outside` on Cloudflare writes to the owner on Telegram.
 
