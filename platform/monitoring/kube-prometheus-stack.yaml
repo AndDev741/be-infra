@@ -148,6 +148,11 @@ spec:
           limits: { memory: 64Mi }
 
     kube-state-metrics:
+      # Newer than the chart's own v2.20.0, for CVE-2026-37236. Take this out
+      # when the chart moves to one that brings v2.21.0 (94.7.0 and later).
+      image:
+        tag: v2.21.0
+        sha: sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47
       # Only the objects the alerts and dashboards read. Left out: secrets,
       # configmaps, endpoints, replicasets (one per old Deployment revision),
       # network policies, leases, webhooks and the like.
