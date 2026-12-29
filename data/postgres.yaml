@@ -14,6 +14,10 @@ spec:
   # With one instance there is nothing to fail over to; this lets the node
   # drain (and k3s upgrade) without waiting forever on the primary.
   enablePDB: false
+  # How long a stop waits for the apps to hang up by themselves before it closes
+  # their connections. New ones are refused meanwhile, and the apps' pools never
+  # hang up: on 2026-12-29 the default 180 meant three minutes without a database.
+  smartShutdownTimeout: 15
   storage:
     storageClass: local-path
     size: 5Gi
