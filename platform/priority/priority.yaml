@@ -1,0 +1,11 @@
+# Who goes last when the node runs out of memory. The kubelet evicts pods that
+# use more than they requested first, and among those the lowest priority. The
+# databases, Traefik and the app backends have this class; everything else is at
+# 0, so a bot's computer, Immich's machine learning or a scan goes before them.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: keep
+value: 100000
+preemptionPolicy: Never
+description: Databases, Traefik and the app backends, evicted last.
