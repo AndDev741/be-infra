@@ -17,6 +17,7 @@ spec:
     metadata:
       labels: {app: beconscient-backend}
     spec:
+      priorityClassName: keep
       securityContext:
         runAsNonRoot: true
       containers:

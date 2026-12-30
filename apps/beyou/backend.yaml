@@ -31,6 +31,7 @@ spec:
     metadata:
       labels: {app: beyou-backend}
     spec:
+      priorityClassName: keep
       automountServiceAccountToken: false
       securityContext:
         runAsUser: 1001
@@ -88,8 +89,9 @@ spec:
             - {name: http, containerPort: 8099}
             - {name: metrics, containerPort: 9091}
           resources:
-            requests: {cpu: 200m, memory: 896Mi}
-            limits: {memory: 1280Mi}
+            # The budget above with the 256m heap comes to about 565Mi.
+            requests: {cpu: 200m, memory: 576Mi}
+            limits: {memory: 896Mi}
           volumeMounts:
             - name: uploads
               mountPath: /data/uploads

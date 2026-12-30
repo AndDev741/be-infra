@@ -109,10 +109,11 @@ spec:
                 - name: IMMICH_API_KEY
                   valueFrom:
                     secretKeyRef: { name: immich-ml-scheduler, key: api-key }
-                # Loading one model takes about 1 GB; the node swaps hard
-                # well before MemAvailable reaches zero.
-                - { name: START_ABOVE_MB, value: "1300" }
-                - { name: STOP_BELOW_MB, value: "500" }
+                # Loading one model takes about 800 MB. What has to stay free next
+                # to it is one bot's computer (up to 740 MB) or the server's
+                # OmniRoute, which takes about 600 MB when the phone fails.
+                - { name: START_ABOVE_MB, value: "1800" }
+                - { name: STOP_BELOW_MB, value: "800" }
               volumeMounts:
                 - name: script
                   mountPath: /app

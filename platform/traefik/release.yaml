@@ -52,6 +52,7 @@ spec:
       websecure:
         expose:
           default: false
+    priorityClassName: keep
     resources:
       requests: { cpu: 50m, memory: 64Mi }
       limits: { memory: 192Mi }
