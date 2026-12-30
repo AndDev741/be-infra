@@ -39,6 +39,23 @@ spec:
       ports:
         - port: 8080
 ---
+# beBots gives a bot's Hermes its work over this port. Nobody else may, the other bots included.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hermes-from-bebots
+  namespace: bebots
+spec:
+  podSelector:
+    matchLabels: { app: bebots-hermes }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: bebots }
+      ports:
+        - port: 8642
+---
 # The bots' computers, and the search, reach the internet and nothing at home: not the LAN, the
 # node, Tailscale or any other app. beBots checks that this holds before it uses
 # a new computer, so without this policy no command runs.
@@ -50,7 +67,7 @@ metadata:
 spec:
   podSelector:
     matchExpressions:
-      - { key: app, operator: In, values: [bebots-sandbox, searxng] }
+      - { key: app, operator: In, values: [bebots-sandbox, bebots-hermes, searxng] }
   policyTypes: [Egress]
   egress:
     - to:
