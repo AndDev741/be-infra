@@ -1,0 +1,138 @@
+# Runs OmniRoute on a phone and keeps the server's copy ready to take over.
+#
+# The phone is a Huawei Mate 20 Lite with Homedroid, on the tailnet as
+# `homedroid`. It runs the same image as omniroute.yaml with the same Secret, so
+# the server only needs its ~500 MB for OmniRoute while the phone is away.
+#
+# failover.py checks the phone every 15 seconds. After six failures in a row,
+# and only if this server has internet itself, it puts the latest copy of the
+# phone's database in the omniroute-data volume, removes the phone from the
+# Service and starts the omniroute Deployment. The phone's own restart takes
+# about 70 seconds, which stays under the limit.
+#
+# The copy is refreshed within a minute of a login or a setting changing. Claude
+# issues a new refresh token at every renewal and the old one stops working, so
+# an older copy would come up with a dead login.
+#
+# Going back is by hand, because it stops OmniRoute for a moment and overwrites
+# the phone's database with the server's:
+#   kubectl -n omniroute exec deploy/omniroute-failover -- python /app/failover.py phone
+# `server` moves it the other way and `status` says where it is.
+#
+# Two things to keep in mind when changing this:
+#   - The Deployment in omniroute.yaml has no `replicas`, since this owns it.
+#   - Never let both copies run with the same logins. The phone's has
+#     OMNIROUTE_DISABLE_TOKEN_HEALTHCHECK=true so that it renews nothing while
+#     no traffic reaches it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: omniroute-failover
+  namespace: omniroute
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: omniroute-failover
+  namespace: omniroute
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [omniroute]
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    resourceNames: [omniroute]
+    verbs: [get, patch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    resourceNames: [omniroute-phone]
+    verbs: [get, delete]
+  # A create can't be limited to one name.
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: omniroute-failover
+  namespace: omniroute
+subjects:
+  - kind: ServiceAccount
+    name: omniroute-failover
+    namespace: omniroute
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: omniroute-failover
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: omniroute-failover
+  namespace: omniroute
+spec:
+  replicas: 1
+  # Two of them could move OmniRoute in opposite directions.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: omniroute-failover }
+  template:
+    metadata:
+      labels: { app: omniroute-failover }
+    spec:
+      serviceAccountName: omniroute-failover
+      enableServiceLinks: false
+      # The same user as OmniRoute, whose database it replaces.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: failover
+          image: python:3.12-alpine@sha256:1b668429b3511ab407d8e00648891631b0b1a4d7e15e3ca70f38ab5b91ad4ab4
+          command: [python, -u, /app/failover.py]
+          env:
+            # The phone's tailnet address. It stays the same on any network.
+            - { name: PHONE_URL, value: "http://100.118.100.41:20128" }
+            - { name: CHECK_EVERY, value: "15" }
+            - { name: FAILURES, value: "6" }
+            - { name: DATA_DIR, value: /data }
+            - { name: PYTHONDONTWRITEBYTECODE, value: "1" }
+            - name: INITIAL_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: omniroute, key: INITIAL_PASSWORD }
+          volumeMounts:
+            - { name: script, mountPath: /app, readOnly: true }
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          # The loop touches this file at every turn and while it waits.
+          livenessProbe:
+            exec:
+              command: [sh, -c, 'test -n "$(find /tmp/alive -mmin -6)"']
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+      volumes:
+        - name: script
+          configMap:
+            name: omniroute-failover
+        - name: data
+          persistentVolumeClaim:
+            claimName: omniroute-data
+        - name: tmp
+          emptyDir: {}

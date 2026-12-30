@@ -8,3 +8,10 @@ resources:
   - secrets/omniroute.sops.yaml
   - redis.yaml
   - omniroute.yaml
+  - failover.yaml
+# The name carries a hash of the script, so a change to it restarts the pod.
+configMapGenerator:
+  - name: omniroute-failover
+    namespace: omniroute
+    files:
+      - failover.py

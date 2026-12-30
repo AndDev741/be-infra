@@ -12,6 +12,9 @@
 # The `omniroute` Secret is ~/omniroute/.env (scripts/create-omniroute-secret.sh).
 # Losing STORAGE_ENCRYPTION_KEY or API_KEY_SECRET makes the stored provider
 # keys unreadable.
+#
+# The phone runs this image too (failover.yaml). Upgrade both together, since they
+# hand the same database back and forth.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -30,7 +33,8 @@ metadata:
   name: omniroute
   namespace: omniroute
 spec:
-  replicas: 1
+  # No replicas here. OmniRoute normally runs on the phone and this Deployment
+  # sits at zero; failover.yaml starts it when the phone is down.
   # One SQLite file, one writer.
   strategy:
     type: Recreate
