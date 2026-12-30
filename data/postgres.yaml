@@ -18,11 +18,17 @@ spec:
   # their connections. New ones are refused meanwhile, and the apps' pools never
   # hang up: on 2026-12-29 the default 180 meant three minutes without a database.
   smartShutdownTimeout: 15
+  # The default 30 restarted a healthy Postgres each time the node stalled for
+  # half a minute (2026-12-29 and 30, 08:31), and every app lost its database.
+  livenessProbeTimeout: 120
+  priorityClassName: keep
   storage:
     storageClass: local-path
     size: 5Gi
   resources:
-    requests: { cpu: 100m, memory: 256Mi }
+    # 384Mi covers its usual use with the file cache, so it is never the pod over
+    # its request when the kubelet has to evict one.
+    requests: { cpu: 100m, memory: 384Mi }
     limits: { memory: 768Mi }
   postgresql:
     parameters:

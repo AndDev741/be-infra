@@ -26,6 +26,11 @@ spec:
   imageName: ghcr.io/tensorchord/cloudnative-vectorchord:17.11-1.1.1@sha256:bb7eb8442f76b1e74911f28585019a77022911f8cfa2ddcfb166ea6af85abd09
   # One instance, nothing to fail over to (same as data/postgres.yaml).
   enablePDB: false
+  # Both as in data/postgres.yaml. With the default 180, the restart of
+  # 2026-12-30 08:31 left Immich without a database for three minutes.
+  smartShutdownTimeout: 15
+  livenessProbeTimeout: 120
+  priorityClassName: keep
   storage:
     storageClass: local-path
     size: 5Gi
