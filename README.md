@@ -51,7 +51,7 @@ Private apps skip all of that. An Ingress with `ingressClassName: tailscale` get
 | `befree` | nginx + Quarkus backend | befree.beyouweb.com | Image automation |
 | `beconscient` | nginx + backend, nightly backup of its database and befree's | beconscient.beyouweb.com | Image automation |
 | `glitchtip` | GlitchTip 6 + Valkey | mnt.beyouweb.com | Pinned digest, by hand |
-| `omniroute` | OmniRoute + Redis | omniroute.beyouweb.com | Pinned digest, by hand |
+| `omniroute` | OmniRoute (on the phone, see [below](#omniroute)), its failover, Redis | omniroute.beyouweb.com | Pinned digest, by hand |
 | `immich` | Immich server and machine learning, Valkey, its own Postgres with VectorChord | immich.tail2f18c7.ts.net (tailnet only) | Pinned digest, by hand |
 | `apscrap` | Nightly CronJobs: Imovirtual crawl (04:20) and RE/MAX, KW, ERA, Casa Sapo rentals (00:30); the two-person app; static site to Cloudflare Pages; nightly backup | apscrap.beyouweb.com (Cloudflare Pages, not this node) | Image automation |
 | `testgame` | Test Game's rooms' server (signalling for online play, headless Godot) | jogo.beyouweb.com | Image automation |
@@ -300,7 +300,21 @@ GlitchTip 6 at mnt.beyouweb.com runs web, worker and migrations in one process. 
 
 ### omniroute
 
-OmniRoute is the OpenAI-compatible gateway the beyou backend uses for its generic LLM provider, at omniroute.beyouweb.com (its `/v1` needs an API key). Its state is one SQLite file on the `omniroute-data` volume. It tracks the upstream `:next` tag, pinned by digest.
+OmniRoute is the OpenAI-compatible gateway the beyou backend uses for its generic LLM provider, at omniroute.beyouweb.com (its `/v1` needs an API key). Its state is one SQLite file. The image is a release pinned by digest.
+
+It runs on an old phone, to keep about 500 MB free on the node. The phone is a Huawei Mate 20 Lite with [Homedroid](https://github.com/sudiptacmd/homedroid), on the tailnet as `homedroid`, and the `omniroute` Service sends it the traffic through an EndpointSlice. `omniroute-failover` checks it every 15 seconds. When six checks in a row fail and the node itself has internet, it starts the server's OmniRoute with the latest copy of the phone's database. That copy lives on the `omniroute-data` volume and is refreshed about a minute after a login or a setting changes. In the drill of 2026-12-30 the address was down for 93 seconds.
+
+Nothing moves back to the phone by itself. Once the phone is up again:
+
+```bash
+kubectl -n omniroute exec deploy/omniroute-failover -- python /app/failover.py phone
+```
+
+`server` in place of `phone` moves it the other way, and `status` tells where it is. Each move stops OmniRoute for about 20 seconds and carries the database along, so logins and settings made on either side are kept. The request log since the last copy is lost when the phone dies.
+
+- **Upgrades** go to both places: the digest in `apps/omniroute/omniroute.yaml` and the container in Homedroid's dashboard.
+- **The admin password** has to stay the Secret's `INITIAL_PASSWORD`. The failover logs in with it to copy the database.
+- **The server's Deployment has no `replicas` in git**, because the failover sets it. It also stops that copy if someone starts it next to the phone's.
 
 > [!CAUTION]
 > `STORAGE_ENCRYPTION_KEY` and `API_KEY_SECRET` in OmniRoute's Secret are what make the stored provider keys readable. Never regenerate them.

@@ -10,7 +10,7 @@
 # Service and starts the omniroute Deployment. The phone's own restart takes
 # about 70 seconds, which stays under the limit.
 #
-# The copy is refreshed within a minute of a login or a setting changing. Claude
+# The copy is refreshed about a minute after a login or a setting changes. Claude
 # issues a new refresh token at every renewal and the old one stops working, so
 # an older copy would come up with a dead login.
 #
