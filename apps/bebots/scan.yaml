@@ -71,7 +71,7 @@ spec:
             seccompProfile: {type: RuntimeDefault}
           initContainers:
             - name: images
-              image: ghcr.io/anddev741/bebots:latest@sha256:abd455f7dd4acdd6e39a97c4c0a7b98e91cfaf75d944a97070908d74430245c1 # {"$imagepolicy": "bebots:bebots"}
+              image: ghcr.io/anddev741/bebots:latest@sha256:465d76aaf8507b7156723bae153dbdbf34e03ae88fe64423e7a0e6b712b659ad # {"$imagepolicy": "bebots:bebots"}
               command: ["/bin/sh", "-ec"]
               args:
                 - |
