@@ -91,12 +91,13 @@ Private apps skip all of that. An Ingress with `ingressClassName: tailscale` get
 | `platform/traefik/` | The ingress controller |
 | `platform/cnpg/` | The CloudNativePG operator, which runs the shared Postgres |
 | `platform/headlamp/` | Web UI for the cluster |
+| `platform/priority/` | The PriorityClass of what has to stay up |
 | `platform/tailscale/` | The Tailscale operator, the way into the tailnet-only apps (its own Kustomization) |
 | `platform/monitoring/` | Prometheus, Grafana, Loki, Alloy, alert rules and dashboards |
 | `platform/monitoring/targets/` | Scrape targets for platform pieces outside the `monitoring` namespace |
 | `data/` | The shared Postgres: one cluster, a database and a role per app |
 | `apps/<app>/` | Namespace, quota, network policies, encrypted secrets, workloads, Ingress |
-| `scripts/` | Git hooks, and the one-off scripts that built the encrypted Secrets during the move from compose |
+| `scripts/` | Git hooks, the host's memory settings, and the one-off scripts that built the encrypted Secrets during the move from compose |
 
 ## Getting started
 
@@ -257,6 +258,18 @@ kubectl -n <ns> create job --from=cronjob/restore-check restore-manual
 - **One Flux Kustomization per app.**
 
 k3s's NetworkPolicy controller admits a new pod's IP a moment after the pod starts. A pod that connects to another namespace straight away, from an init container say, can be refused once. That is why the backup jobs wait for Postgres first.
+
+## Memory
+
+The node has 7.6 GB. k3s takes about 1.5 GB of it, and pods cannot swap.
+
+- **The host's settings** are in `scripts/tune-host.sh`, because Flux cannot reach them. They keep k3s out of the swap and make its garbage collector run sooner. Run the script again after reinstalling the node.
+- **Who goes first** when memory runs out is decided by the PriorityClass `keep` (`platform/priority/`). The databases, Traefik and the app backends have it. Give it to a new app only if losing it is worse than losing a bot or a scan.
+- **Room to keep free** is about 1.4 GB: a bot's computer (up to 740 MB) and the server's OmniRoute (about 600 MB), which starts when the phone fails. Immich's machine learning starts only with 1.8 GB available, and stops under 800 MB.
+
+Before the script, tight memory pushed k3s into the swap. The kubelet's probes timed out and it killed healthy pods. On 2026-12-30 at 08:31 that took down 21 containers while 1.2 GB was still available.
+
+A restart storm can also come from the network. When the network card loses its link, the node loses its address, and the pods lose the API server until it is back. `node_network_carrier_changes_total` in Prometheus counts those drops. At 15:12 on 2026-12-30 the link went down and up seven times.
 
 ## Secrets
 

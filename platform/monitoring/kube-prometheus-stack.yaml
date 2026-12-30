@@ -340,7 +340,8 @@ spec:
               # leader election and the whole cluster restarts. MemAvailable never
               # went under 10% during any of them, so host-memory above stays quiet.
               # A full memory stall over 10% matched all six storms in 15 days of
-              # history and nothing else.
+              # history and nothing else. Since 2026-12-30 k3s can no longer be
+              # swapped out (scripts/tune-host.sh), so this should stay quiet.
               - uid: host-memory-stall
                 title: Host stalling on memory
                 condition: C
@@ -348,7 +349,7 @@ spec:
                 noDataState: OK
                 execErrState: Error
                 annotations:
-                  summary: "Every task waited on memory more than 10% of the time over 5 minutes. The node is swapping k3s; a cluster-wide restart usually follows"
+                  summary: "Every task waited on memory more than 10% of the time over 5 minutes. A cluster-wide restart often follows"
                 data:
                   - refId: A
                     relativeTimeRange: { from: 600, to: 0 }
