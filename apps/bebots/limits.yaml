@@ -1,5 +1,5 @@
 # beBots (512Mi), its search (384Mi), the backup (256Mi) and the bots' computers: 512Mi each, or 768Mi
-# while the browser is on. Two with a browser would fit; what keeps it at one is
+# while the browser is on, or 1Gi for a bot on Hermes. Two with a browser would fit; what keeps it at one is
 # BEBOTS_SANDBOX_MAX in bebots.yaml, because this quota cannot tell a second
 # computer from the nightly scan (768Mi), which may find one still on.
 apiVersion: v1

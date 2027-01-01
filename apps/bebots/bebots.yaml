@@ -66,6 +66,13 @@ spec:
             # A computer with the browser. beBots' own default is 1g. The highest measured
             # by 2026-12-29 was 736Mi, so heavy pages may get it killed.
             - {name: BEBOTS_BROWSER_MEMORY, value: 768m}
+            # Bots may run on Hermes once this is set. Its machine takes the one place that
+            # BEBOTS_SANDBOX_MAX gives. Pinned by hand, in the version that sandbox/hermes/Dockerfile
+            # of be-bots names: 1.5 GB to download, 6 GB on the disk.
+            - {name: BEBOTS_HERMES_IMAGE, value: "nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312"}
+            # About 500Mi at rest. With 768m a heavy page in its browser got it killed; with this
+            # three of them in a row did not (measured 2026-12-30).
+            - {name: BEBOTS_HERMES_MEMORY, value: 1024m}
             - name: BEBOTS_SANDBOX_IMAGE
               value: ghcr.io/anddev741/bebots-sandbox:latest@sha256:a6cb3d582ad7f72b2a62eeec38c3e18d3a87ffe47d163799cc1cc481cbf21bd7 # {"$imagepolicy": "bebots:bebots-sandbox"}
             - name: BEBOTS_BROWSER_IMAGE

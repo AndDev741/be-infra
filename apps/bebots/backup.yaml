@@ -68,9 +68,10 @@ spec:
               command: ["/bin/sh", "-ec"]
               args:
                 - |
-                  # What programs can fetch again stays out.
-                  restic backup /dumps /data/homes --host bebots-backup --tag bebots \
-                    --exclude .cache --exclude node_modules --exclude .venv --exclude .local/lib
+                  # What programs can fetch again stays out. The second folder has what bots on Hermes learned, and is not there before the first one.
+                  learned=; [ ! -d /data/hermes ] || learned=/data/hermes
+                  restic backup /dumps /data/homes $learned --host bebots-backup --tag bebots \
+                    --exclude .cache --exclude node_modules --exclude .venv --exclude .local/lib --exclude "/data/hermes/*/state/logs"
                   restic forget --host bebots-backup --tag bebots \
                     --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
                   restic snapshots --host bebots-backup --latest 1
