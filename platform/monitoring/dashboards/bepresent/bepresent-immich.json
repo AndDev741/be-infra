@@ -2027,7 +2027,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(node_disk_written_bytes_total{device=\"sdb\"}[2m])",
+          "expr": "sum(rate(node_disk_written_bytes_total[2m]) * on (instance, device) group_left () max by (instance, device) (node_disk_info{rotational=\"1\"}))",
           "legendFormat": "HDD write",
           "range": true
         },
@@ -2037,7 +2037,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(node_disk_read_bytes_total{device=\"sdb\"}[2m])",
+          "expr": "sum(rate(node_disk_read_bytes_total[2m]) * on (instance, device) group_left () max by (instance, device) (node_disk_info{rotational=\"1\"}))",
           "legendFormat": "HDD read",
           "range": true
         },
@@ -2047,7 +2047,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(node_disk_written_bytes_total{device=\"sda\"}[2m])",
+          "expr": "sum(rate(node_disk_written_bytes_total[2m]) * on (instance, device) group_left () max by (instance, device) (node_disk_info{rotational=\"0\"}))",
           "legendFormat": "SSD write",
           "range": true
         },
@@ -2057,7 +2057,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(node_disk_read_bytes_total{device=\"sda\"}[2m])",
+          "expr": "sum(rate(node_disk_read_bytes_total[2m]) * on (instance, device) group_left () max by (instance, device) (node_disk_info{rotational=\"0\"}))",
           "legendFormat": "SSD read",
           "range": true
         }

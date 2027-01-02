@@ -1827,7 +1827,7 @@
       "id": 25,
       "type": "timeseries",
       "title": "Disk throughput",
-      "description": "Reads above the line, writes below. sda is the system SSD, sdb the photo HDD.",
+      "description": "Reads above the line, writes below. The SSD is the system disk, the HDD has the photos.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1845,8 +1845,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(node_disk_read_bytes_total{job=\"node-exporter\",device=~\"sd[a-z]\"}[$__rate_interval])",
-          "legendFormat": "{{device}} read",
+          "expr": "sum(rate(node_disk_read_bytes_total{job=\"node-exporter\"}[$__rate_interval]) * on (instance, device) group_left () max by (instance, device) (node_disk_info{rotational=\"0\"}))",
+          "legendFormat": "SSD read",
           "range": true,
           "instant": false,
           "editorMode": "code"
@@ -1857,8 +1857,32 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "-rate(node_disk_written_bytes_total{job=\"node-exporter\",device=~\"sd[a-z]\"}[$__rate_interval])",
-          "legendFormat": "{{device}} write",
+          "expr": "sum(rate(node_disk_read_bytes_total{job=\"node-exporter\"}[$__rate_interval]) * on (instance, device) group_left () max by (instance, device) (node_disk_info{rotational=\"1\"}))",
+          "legendFormat": "HDD read",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "-sum(rate(node_disk_written_bytes_total{job=\"node-exporter\"}[$__rate_interval]) * on (instance, device) group_left () max by (instance, device) (node_disk_info{rotational=\"0\"}))",
+          "legendFormat": "SSD write",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "-sum(rate(node_disk_written_bytes_total{job=\"node-exporter\"}[$__rate_interval]) * on (instance, device) group_left () max by (instance, device) (node_disk_info{rotational=\"1\"}))",
+          "legendFormat": "HDD write",
           "range": true,
           "instant": false,
           "editorMode": "code"
@@ -1920,8 +1944,20 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(node_disk_io_time_seconds_total{job=\"node-exporter\",device=~\"sd[a-z]\"}[$__rate_interval])",
-          "legendFormat": "{{device}}",
+          "expr": "sum(rate(node_disk_io_time_seconds_total{job=\"node-exporter\"}[$__rate_interval]) * on (instance, device) group_left () max by (instance, device) (node_disk_info{rotational=\"0\"}))",
+          "legendFormat": "SSD",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(node_disk_io_time_seconds_total{job=\"node-exporter\"}[$__rate_interval]) * on (instance, device) group_left () max by (instance, device) (node_disk_info{rotational=\"1\"}))",
+          "legendFormat": "HDD",
           "range": true,
           "instant": false,
           "editorMode": "code"

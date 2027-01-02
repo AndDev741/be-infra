@@ -100,6 +100,13 @@ def prom(*exprs):
             for i, (e, l) in enumerate(exprs)]
 
 
+def disk(way, rotational):
+    """Bytes per second of the HDD ("1") or the SSD ("0"). By type, because sda
+    and sdb can swap on a reboot, as they did on 2027-01-02."""
+    return (f"sum(rate(node_disk_{way}_bytes_total[2m]) * on (instance, device) group_left () "
+            f'max by (instance, device) (node_disk_info{{rotational="{rotational}"}}))')
+
+
 def thresholds(*steps):
     return {"mode": "absolute", "steps": [{"color": c, "value": v} for v, c in steps]}
 
@@ -239,10 +246,8 @@ def build():
                                           {"id": "custom.axisPlacement", "value": "right"},
                                           {"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}]}])
     timeseries("Disk throughput", 12, y, 12, 8, PROM,
-               prom(('rate(node_disk_written_bytes_total{device="sdb"}[2m])', "HDD write"),
-                    ('rate(node_disk_read_bytes_total{device="sdb"}[2m])', "HDD read"),
-                    ('rate(node_disk_written_bytes_total{device="sda"}[2m])', "SSD write"),
-                    ('rate(node_disk_read_bytes_total{device="sda"}[2m])', "SSD read")),
+               prom((disk("written", "1"), "HDD write"), (disk("read", "1"), "HDD read"),
+                    (disk("written", "0"), "SSD write"), (disk("read", "0"), "SSD read")),
                unit="Bps")
     y += 8
     # ---- Immich and the cluster --------------------------------------------
